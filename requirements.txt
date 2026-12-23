@@ -1,0 +1,25 @@
+# BiFed-S Core Web + Face Recognition Stack (Python 3.11 Windows)
+# Verified working with d:\fed\venv
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+Jinja2>=3.1.2
+python-multipart>=0.0.9
+pydantic>=2.6.0
+starlette>=0.36.0
+itsdangerous>=2.1.2
+python-dotenv>=1.0.0
+numpy==1.26.4
+scipy>=1.11.0
+opencv-python>=4.9.0
+pillow>=10.0.0
+easydict>=1.10
+tqdm>=4.66.0
+insightface>=0.7.3
+onnxruntime>=1.17.0
+torch>=2.2.0
+torchvision>=0.17.0
+# Optional Windows CLI voice support
+pywin32>=306; sys_platform == "win32"
+# Testing
+httpx>=0.27.0
+pytest>=8.0.0

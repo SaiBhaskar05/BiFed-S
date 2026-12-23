@@ -1,0 +1,6 @@
+# Optional Federated Face Encoder & Evaluation Dependencies (from Sai Teja's BiFed-S)
+# Install into a compatible venv when running live FaceNet extraction or FL model evaluation.
+facenet-pytorch>=2.5.3
+scikit-learn>=1.3.0
+# Note: Only install Flower if enabling future distributed FL client participation:
+# flwr[simulation]>=1.46.0

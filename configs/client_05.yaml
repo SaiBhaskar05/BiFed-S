@@ -1,0 +1,13 @@
+role: client
+client_id: CLIENT-05
+branch_name: gajuwaks
+host: 127.0.0.1
+port: 8105
+server_url: http://127.0.0.1:8000
+runtime_dir: runtime/client_05
+shard_dir: runtime/client_05/local_shard
+models_dir: runtime/client_05/models
+db_path: runtime/client_05/client.db
+heartbeat_interval_sec: 5
+admin_username: client05
+created_via_ui: true

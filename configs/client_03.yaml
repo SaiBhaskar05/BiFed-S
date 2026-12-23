@@ -1,0 +1,11 @@
+role: client
+client_id: CLIENT-03
+branch_name: Research Centre
+host: 127.0.0.1
+port: 8103
+server_url: http://127.0.0.1:8000
+runtime_dir: runtime/client_03
+shard_dir: runtime/client_03/local_shard
+models_dir: runtime/client_03/models
+db_path: runtime/client_03/client.db
+heartbeat_interval_sec: 5

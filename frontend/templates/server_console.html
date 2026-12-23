@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiFed-S — Locations &amp; Updates</title>
+  <link rel="stylesheet" href="/ui-static/css/monochrome.css?v=2">
+  <script src="/ui-static/js/portal.js?v=2"></script>
+  <script src="/ui-static/js/topology.js?v=2"></script>
+  <script src="/ui-static/js/server.js?v=4" defer></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path d="M8.5 14.5a3.5 3.5 0 0 1 7 0" />
+        <circle cx="12" cy="9.5" r="1.8" />
+        <circle cx="6.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="6.5" cy="17.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="17.5" cy="17.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+      <span>BiFed-S</span>
+    </a>
+
+    <nav class="nav-group">
+      <a href="/" class="nav-link">Home</a>
+      <a href="/server" class="nav-link active">Locations</a>
+      <a href="/admin/dashboard" class="nav-link">Admin</a>
+      <a href="/kiosk/scanner" class="nav-link">Check-In Kiosk</a>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="tag" id="svSseTag"><span class="dot"></span> Connecting</span>
+      <button class="btn btn-sm" onclick="window.BiFedUI.toggleTheme()"><span data-theme-label>Dark</span></button>
+      <a href="/admin/logout" class="btn btn-sm" title="Sign Out">Sign Out</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Multi-Location Network</div>
+        <h1 class="page-title">Locations &amp; Updates</h1>
+        <p class="page-sub">Add or manage branch locations, check online status, and keep accuracy improving privately across every site.</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="ServerUI.openAddModal()">
+          <i data-lucide="plus" style="width:15px;height:15px;"></i>
+          <span>Add Location</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="svAuthBanner" class="info-banner" style="display:none;"></div>
+
+    <!-- Clean Sub-Navigation Tabs -->
+    <div class="row" style="margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px; gap:6px;">
+      <button class="nav-link active" data-sv-tab="sv-overview" onclick="ServerUI.switchTab('sv-overview')">Locations</button>
+      <button class="nav-link" data-sv-tab="sv-training" onclick="ServerUI.switchTab('sv-training')">Improve System</button>
+      <button class="nav-link" data-sv-tab="sv-models" onclick="ServerUI.switchTab('sv-models')">Updates</button>
+      <button class="nav-link" data-sv-tab="sv-research" onclick="ServerUI.switchTab('sv-research')">Privacy &amp; Help</button>
+    </div>
+
+    <!-- Top Metric Strip -->
+    <div class="metric-strip">
+      <div class="metric-cell">
+        <div class="metric-label">Locations Online</div>
+        <div class="metric-value" id="mClients">0 / 0</div>
+        <div class="metric-meta">Ready for check-in &amp; sync</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Current Version</div>
+        <div class="metric-value" style="font-size:15px;" id="mActiveModel">Default</div>
+        <div class="metric-meta" id="mModelSource">Synced to connected locations</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Update Status</div>
+        <div class="metric-value" style="font-size:20px;" id="mJobState">Ready</div>
+        <div class="metric-meta" id="mRoundMeta">No update running</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Last Update</div>
+        <div class="metric-value" style="font-size:18px;" id="mLastAgg">—</div>
+        <div class="metric-meta" id="mAccuracyMeta">Privacy protected</div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: LOCATIONS ==================== -->
+    <section id="sv-overview" class="tab-view active">
+      <div class="stack" style="gap:20px;">
+        <div>
+          <div class="row-between" style="margin-bottom:12px;">
+            <div class="section-title" style="margin:0;">Your Locations</div>
+            <span style="font-size:12.5px;color:var(--text-2);">Photos &amp; voice clips stay strictly inside each site</span>
+          </div>
+          <div id="svLocationCards" class="loc-card-grid">
+            <div class="panel empty-state">Loading locations...</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="topology-wrap" id="topologyContainer"></div>
+          <div class="panel" style="padding:0;">
+            <div class="row-between" style="padding:14px 16px;border-bottom:1px solid var(--border);">
+              <span class="section-title" style="margin:0;">Recent Activity</span>
+              <span class="eyebrow">Live</span>
+            </div>
+            <div id="svEventList" class="event-list">
+              <div class="empty-state">Waiting for activity...</div>
+            </div>
+          </div>
+        </div>
+        <div id="clientDetailPanel" class="panel panel-tight" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: IMPROVE SYSTEM ==================== -->
+    <section id="sv-training" class="tab-view">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="section-title">Improve Accuracy Across Locations</div>
+          <p class="page-sub" style="margin-bottom:18px;">
+            Combines anonymous improvements from your selected locations into a single better update — without ever moving anyone’s photos, audio, or personal details.
+          </p>
+
+          <div class="field" style="margin-bottom:16px;">
+            <label>Choose Locations to Include</label>
+            <div id="trParticipantList" class="row" style="gap:8px;margin-top:4px;"></div>
+          </div>
+
+          <div class="grid-equal-2" style="margin-bottom:16px;">
+            <div class="field">
+              <label for="trPreset">Update Size</label>
+              <select id="trPreset" class="select" onchange="ServerUI.applyPreset()">
+                <option value="quick">Quick Update (3 steps — Recommended)</option>
+                <option value="standard">Thorough Update (5 steps)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="trStartFrom">Starting Point</label>
+              <select id="trStartFrom" class="select">
+                <option value="active">Build on current version</option>
+                <option value="fresh">Start fresh</option>
+              </select>
+            </div>
+          </div>
+
+          <details class="disclosure" style="margin-bottom:16px;">
+            <summary>Advanced Options (Optional)</summary>
+            <div class="disclosure-body">
+              <div class="grid-equal-2" style="margin-bottom:12px;">
+                <div class="field">
+                  <label for="trStrategy">Combining Method</label>
+                  <select id="trStrategy" class="select" onchange="ServerUI.validateConfig()">
+                    <option value="fedprox">Standard Balanced (FedProx)</option>
+                    <option value="fedavg">Simple Average (FedAvg)</option>
+                    <option value="norm_clip">Outlier Protection (Norm Clip)</option>
+                    <option value="centered_clipping">Centered Clipping</option>
+                    <option value="rfa">Median Average (RFA)</option>
+                    <option value="trimmed_mean">Trimmed Mean</option>
+                    <option value="krum">Krum</option>
+                    <option value="multi_krum">Multi-Krum</option>
+                    <option value="flame">FLAME</option>
+                    <option value="dnc">Spectral Filter (DnC)</option>
+                    <option value="cosine_krum">Cosine-Krum</option>
+                    <option value="fltrust">Trusted Reference (FLTrust)</option>
+                  </select>
+                </div>
+                <div class="field"><label for="trRounds">Steps (Rounds)</label><input id="trRounds" type="number" class="input mono" min="1" max="15" value="3"></div>
+              </div>
+              <div class="grid-3" style="margin-bottom:12px;">
+                <div class="field"><label for="trEpochs">Local Passes</label><input id="trEpochs" type="number" class="input mono" min="1" max="5" value="1"></div>
+                <div class="field"><label for="trBatch">Group Size</label><input id="trBatch" type="number" class="input mono" min="8" max="256" value="64"></div>
+                <div class="field"><label for="trLr">Step Rate</label><input id="trLr" type="number" step="0.0005" class="input mono" value="0.001"></div>
+                <div class="field"><label for="trMu">Balance Factor</label><input id="trMu" type="number" step="0.005" class="input mono" value="0.01"></div>
+                <div class="field"><label for="trByzF">Untrusted Sites</label><input id="trByzF" type="number" min="0" max="3" class="input mono" value="0" onchange="ServerUI.validateConfig()"></div>
+                <div class="field"><label for="trLdpClip">Privacy Clip (0=off)</label><input id="trLdpClip" type="number" step="0.1" min="0" class="input mono" value="0"></div>
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="trLdpSigma">Privacy Noise (0=off)</label>
+                <input id="trLdpSigma" type="number" step="0.1" min="0" class="input mono" value="0" style="max-width:160px;">
+              </div>
+              <div id="trValidationNote" class="panel panel-tight" style="font-size:12px;background:var(--surface-2);">Ready to check configuration.</div>
+            </div>
+          </details>
+
+          <div class="row">
+            <button id="trStartBtn" class="btn btn-primary" onclick="ServerUI.startTraining()">Start Update</button>
+            <button id="trStopBtn" class="btn" onclick="ServerUI.stopTraining()" disabled>Stop</button>
+          </div>
+          <div style="font-size:12px;color:var(--text-3);margin-top:10px;">
+            Note: Only locations with training samples prepared can join an update round. Newly created empty locations stay ready to enroll people first.
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="panel">
+            <div class="section-title">Progress Over Time</div>
+            <div class="eyebrow" style="margin-bottom:6px;">Error Rate (lower is better)</div>
+            <svg id="svEerChart" class="chart-svg" viewBox="0 0 420 170"></svg>
+          </div>
+          <div class="panel">
+            <div class="section-title">Past Update Runs</div>
+            <div class="table-wrap">
+              <table class="mono-table">
+                <thead><tr><th>Run</th><th>Progress</th><th>Status</th><th>Version Created</th></tr></thead>
+                <tbody id="svJobsBody"><tr><td colspan="4" class="empty-state">No update runs yet.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: UPDATES (VERSION HISTORY) ==================== -->
+    <section id="sv-models" class="tab-view">
+      <div class="page-head" style="margin-bottom:16px;">
+        <div>
+          <h2 class="page-title" style="font-size:19px;">System Updates</h2>
+          <p class="page-sub">Choose which version every connected location should use, or go back to the previous working version anytime.</p>
+        </div>
+        <button class="btn" onclick="ServerUI.rollbackModel()">Restore Previous Version</button>
+      </div>
+      <div class="table-wrap">
+        <table class="mono-table">
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Validation Accuracy</th>
+              <th>Test Accuracy</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="svModelsBody"><tr><td colspan="6" class="empty-state">Loading versions...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRIVACY & HELP ==================== -->
+    <section id="sv-research" class="tab-view">
+      <div class="grid-3" style="margin-bottom:20px;">
+        <div class="panel">
+          <div style="margin-bottom:10px;"><i data-lucide="camera-off" style="width:20px;height:20px;"></i></div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Photos Stay Local</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.55;">Every location keeps its own face photos and profiles. Nothing personal is copied to the central hub.</div>
+        </div>
+        <div class="panel">
+          <div style="margin-bottom:10px;"><i data-lucide="mic-off" style="width:20px;height:20px;"></i></div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Voice Clips Stay Local</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.55;">Voice recordings are processed where they are captured and never uploaded to the central server.</div>
+        </div>
+        <div class="panel">
+          <div style="margin-bottom:10px;"><i data-lucide="shield-check" style="width:20px;height:20px;"></i></div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px;">Safer Shared Updates</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.55;">Locations share only anonymous numeric improvements so accuracy gets better while privacy stays intact.</div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="section-title">How to Use This Application</div>
+        <div class="stack" style="gap:10px;">
+          <div class="demo-step"><span class="demo-num">01</span><div><strong>Add your locations</strong><div class="page-sub">Click <em>Add Location</em> to create a branch such as Main Gate, Library, or Engineering Block.</div></div><button class="btn btn-sm" onclick="ServerUI.openAddModal()">Add Location</button></div>
+          <div class="demo-step"><span class="demo-num">02</span><div><strong>Register staff or students</strong><div class="page-sub">Go to Admin → <em>Add Person</em> to enter details, take 5 quick face photos, and record 3 short voice clips.</div></div><a class="btn btn-sm" href="/admin/dashboard">Open Admin</a></div>
+          <div class="demo-step"><span class="demo-num">03</span><div><strong>Start daily check-in</strong><div class="page-sub">Open the <em>Check-In Kiosk</em>. People simply look at the camera and speak naturally to mark attendance.</div></div><a class="btn btn-sm" href="/kiosk/scanner">Open Kiosk</a></div>
+          <div class="demo-step"><span class="demo-num">04</span><div><strong>Keep accuracy improving</strong><div class="page-sub">Use <em>Improve System</em> to run a private update across locations, then apply it from <em>Updates</em>.</div></div><button class="btn btn-sm" onclick="ServerUI.switchTab('sv-training')">Improve System</button></div>
+        </div>
+      </div>
+
+      <!-- Optional technical reports tucked neatly away for project reviewers -->
+      <details class="disclosure">
+        <summary>Technical Verification &amp; Reports (For Reviewers)</summary>
+        <div class="disclosure-body stack" style="gap:16px;">
+          <div class="grid-equal-2">
+            <div class="panel">
+              <div class="row-between" style="margin-bottom:10px;">
+                <div class="section-title" style="margin:0;">Privacy Budget Check</div>
+                <button class="btn btn-sm" onclick="ServerUI.loadDpTable()">Compute</button>
+              </div>
+              <div class="row" style="margin-bottom:10px;">
+                <input id="dpSteps" type="number" min="1" max="100" value="3" class="input mono" style="width:90px;">
+                <span style="font-size:12px;color:var(--text-2);">rounds (δ = 1e-5)</span>
+              </div>
+              <div class="table-wrap">
+                <table class="mono-table">
+                  <thead><tr><th>Noise σ</th><th>Enabled</th><th>Privacy ε</th><th>α</th></tr></thead>
+                  <tbody id="dpTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="row-between" style="margin-bottom:10px;">
+                <div class="section-title" style="margin:0;">Encrypted Sync Check</div>
+                <button class="btn btn-primary btn-sm" onclick="ServerUI.runSecAggDemo()">Run Check</button>
+              </div>
+              <div class="row" style="margin-bottom:10px;">
+                <label style="font-size:12px;">Locations:</label>
+                <input id="saClients" type="number" min="3" max="10" value="3" class="input mono" style="width:70px;">
+                <label style="font-size:12px;">Offline:</label>
+                <input id="saDrop" type="number" min="0" max="3" value="0" class="input mono" style="width:70px;">
+              </div>
+              <div id="secAggOut" class="panel panel-tight mono" style="font-size:12px;background:var(--surface-2);">Click "Run Check" to verify encrypted update recovery.</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="section-title">Imported Robustness Evaluation</div>
+            <div class="table-wrap">
+              <table class="mono-table">
+                <thead><tr><th>Scenario</th><th>Protection</th><th>Face EER</th><th>Voice EER</th><th>Combined EER</th><th>AUC</th><th>Rejected</th></tr></thead>
+                <tbody id="bmByzBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="section-title">Imported Baseline Comparison</div>
+            <div class="table-wrap">
+              <table class="mono-table">
+                <thead><tr><th>Method</th><th>Face EER</th><th>Voice EER</th><th>Combined EER</th><th>AUC</th><th>TAR@0.01%</th></tr></thead>
+                <tbody id="bmCvBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Hidden chart holder kept if needed for compatibility -->
+          <div class="panel">
+            <div class="section-title">Training Loss Curve (Latest Run)</div>
+            <svg id="svLossChart" class="chart-svg" viewBox="0 0 420 170"></svg>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Add Location Modal -->
+  <div id="addLocationModal" class="modal-backdrop" onclick="if(event.target===this) ServerUI.closeAddModal()">
+    <div class="modal-card">
+      <div class="modal-title">Add New Location</div>
+      <div class="modal-sub">Creates a separate private branch with its own local storage and starts it right away.</div>
+      <form onsubmit="ServerUI.submitCreateLocation(event)">
+        <div class="field" style="margin-bottom:14px;">
+          <label for="newLocName">Location Name *</label>
+          <input id="newLocName" type="text" class="input" placeholder="e.g. South Campus, Library, Main Gate" maxlength="60" required autofocus>
+        </div>
+        <div class="grid-equal-2" style="margin-bottom:14px;">
+          <div class="field">
+            <label for="newLocUser">Manager Username</label>
+            <input id="newLocUser" type="text" class="input" placeholder="Auto (e.g. client04)">
+          </div>
+          <div class="field">
+            <label for="newLocPass">Manager Password</label>
+            <input id="newLocPass" type="text" class="input" placeholder="Auto-generated">
+          </div>
+        </div>
+        <details class="disclosure" style="margin-bottom:16px;">
+          <summary>Optional Port Setting</summary>
+          <div class="disclosure-body">
+            <div class="field">
+              <label for="newLocPort">Port Number (leave blank for automatic)</label>
+              <input id="newLocPort" type="number" min="1025" max="65535" class="input mono" placeholder="Auto">
+            </div>
+          </div>
+        </details>
+        <div id="addLocMsg" style="display:none;font-size:12.5px;color:var(--text);padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);margin-bottom:14px;"></div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" class="btn" onclick="ServerUI.closeAddModal()">Cancel</button>
+          <button type="submit" id="addLocSubmitBtn" class="btn btn-primary">Create &amp; Start Location</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rename Location Modal -->
+  <div id="renameLocationModal" class="modal-backdrop" onclick="if(event.target===this) ServerUI.closeRenameModal()">
+    <div class="modal-card">
+      <div class="modal-title">Rename Location</div>
+      <div class="modal-sub">Give this branch a clear, friendly name.</div>
+      <form onsubmit="ServerUI.submitRenameLocation(event)">
+        <input id="renameLocId" type="hidden">
+        <div class="field" style="margin-bottom:16px;">
+          <label for="renameLocName">New Location Name *</label>
+          <input id="renameLocName" type="text" class="input" maxlength="60" required>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" class="btn" onclick="ServerUI.closeRenameModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,5 +1,8 @@
+# Updated .gitignore protecting all biometric data, secrets, caches, and reference clones
+
 # Python
 venv/
+venv_multimodal/
 __pycache__/
 *.pyc
 *.pyo
@@ -7,18 +10,59 @@ __pycache__/
 dist/
 build/
 
-# Runtime data (generated at runtime, should not be committed)
+# Environment & Secrets
+.env
+.env.local
+private_media/
+*.session_secret
+
+# Runtime biometric databases, galleries, keys & logs
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.key
+credentials.txt
 attendance_system.db
+attendance_system.db-wal
+attendance_system.db-shm
 face_db.npz
+face_db.npz.tmp
 face_system.log
+*.npy
+*.npz
 
-# Uploads (user-generated runtime data)
-uploads/avatars/*.jpg
-uploads/avatars/*.png
-uploads/verifications/*.jpg
-uploads/verifications/*.png
+# Uploads & private recordings
+uploads/avatars/*
+uploads/verifications/*
+temp_audio/
+*.wav
+*.webm
+*.mp3
+*.flac
+*.ogg
 
-# Silent-Face-Anti-Spoofing cloned repo internals
+# Backups & isolated reference repo clones
+backups/
+.ref_repos/
+runtime/
+
+# Downloaded / externally supplied model weights & FL bundles
+models/federated/active/*.pt
+models/federated/active/*.pkl
+models/federated/incoming/*.pt
+models/federated/incoming/*.pkl
+models/federated/previous/*.pt
+models/federated/previous/*.pkl
+models/voice/aasist/
+models/voice/deepfake_guard_base/
+models/voice/whisper_tiny_en/
+models/voice/deepfilternet3/*
+models/voice/ecapa_tdnn/*
+models/voice/silero_vad/
+
+# Silent-Face-Anti-Spoofing internals
 Silent-Face-Anti-Spoofing/.git/
 Silent-Face-Anti-Spoofing/__pycache__/
 Silent-Face-Anti-Spoofing/src/__pycache__/

@@ -1,0 +1,12 @@
+# Known Limitations & Pending Items
+
+1. **Optional runtime dependencies not installed in `d:\fed\venv`:** To preserve the working face environment untouched, `facenet-pytorch`, `torchaudio`, `soundfile`, `speechbrain`, `deepfilternet==0.5.6`, `silero-vad`, `huggingface_hub`, and `scikit-learn` were NOT installed into `d:\fed\venv`. Use `setup.ps1 -WithVoice -WithFL` to build `venv_multimodal`.
+2. **Pretrained voice & FaceNet weights pending local download:** `aasist.onnx`, `DeepFilterNet3`, `Silero VAD`, `ECAPA-TDNN`, and `FaceNet vggface2` weights must be downloaded before live multimodal capture/authentication.
+3. **Final delivered FL model pending:** `models/federated/active/` starts empty (`NOT_INSTALLED`). Sai Teja's research checkpoint (`central_biometric_model_paired.pt` from `.ref_repos/fl_module/`) was used strictly for automated equivalence/lifecycle testing until the final approved production package + `manifest.json` is delivered.
+4. **Voice preprocessing mismatch (research vs live):** Krishna Vamsi applies `40 Hz HPF + peak norm 0.95 + DeepFilterNet3 + Silero VAD`; Sai Teja's `06_embed_voice.py` uses `soundfile + torchaudio Resample` only. Empirical parity testing on approved samples is still required.
+5. **High face weight dominance in reference model:** With reference weights `face=0.85 / voice=0.15`, `face_cosine=0.90` and `voice_cosine=0.00` produces `fused_score=0.8310 >= 0.7222`. Operational deployments should evaluate `STRICT_MULTIMODAL` with validation-derived per-modality thresholds once approved.
+6. **Hardware/browser testing pending:** Physical webcam, microphone (Web Audio `ScriptProcessorNode` across Edge/Chrome/Firefox), and English/Telugu speech noise-condition trials must be performed interactively on the target machine.
+7. **Distributed FL not connected:** Remote Flower/FedProx training, DP gradient exchange, and server synchronization are interface boundaries only (disabled by default for privacy).
+8. **Legacy `face_db.npz` orphaned rows:** 7 of 12 embeddings in `d:\fed\face_db.npz` did not unambiguously match a single row in `users` and were intentionally left untouched rather than guessed onto an employee.
+9. **Browser `ScriptProcessorNode`:** Used for broad PCM-16 WAV compatibility; migrating to `AudioWorkletNode` is a clean future polish item.
+10. **Model licensing review:** InsightFace pretrained `buffalo_l` models carry non-commercial research licensing terms; review all upstream licenses before any commercial deployment.

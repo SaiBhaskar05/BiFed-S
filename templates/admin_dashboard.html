@@ -3,562 +3,769 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BiFed-S Admin Studio | Multimodal Biometric Console</title>
+  <title>Admin Panel — BiFed-S</title>
   <link rel="stylesheet" href="/static/css/main.css">
   <link rel="stylesheet" href="/static/css/admin.css">
-  <script src="/static/js/sounds.js"></script>
-  <script src="/static/js/admin.js"></script>
+  <link rel="stylesheet" href="/static/css/monochrome_override.css?v=2">
+  <script src="/ui-static/js/portal.js?v=2"></script>
+  <script src="/static/js/sounds.js?v=5"></script>
+  <script src="/static/js/audio_recorder.js?v=12"></script>
+  <script src="/static/js/admin.js?v=16"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
   <div class="admin-layout">
-    <!-- Top Navbar -->
-    <nav class="admin-navbar">
-      <div class="brand-section">
-        <div class="brand-icon">
-          <i data-lucide="shield-check"></i>
-        </div>
-        <div>
-          <div class="brand-title">
-            <span>BiFed-S</span>
-            <span class="badge badge-fl" style="font-size: 0.68rem; padding: 2px 8px;">Face Modality</span>
-          </div>
-          <div style="font-size: 0.74rem; color: var(--text-muted);">Multimodal Federated Learning Console</div>
-        </div>
-      </div>
+    <!-- Unified Monochrome Top Bar -->
+    <header class="bi-topbar">
+      <a href="{{ bound_branch.branch_url if (is_branch_manager and bound_branch) else '/' }}" class="bi-brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="M8.5 14.5a3.5 3.5 0 0 1 7 0" />
+          <circle cx="12" cy="9.5" r="1.8" />
+          <circle cx="6.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="6.5" cy="17.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="17.5" cy="17.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+        <span>BiFed-S</span>
+      </a>
 
-      <!-- Navigation Tabs with Clay Pill Styling -->
-      <div class="nav-tabs-wrapper">
-        <div class="nav-tabs">
-          <button class="nav-tab-btn active" data-tab="tab-overview" onclick="switchTab('tab-overview')">
-            <i data-lucide="layout-dashboard" style="width: 16px;"></i>
-            <span>Overview</span>
-          </button>
-          <button class="nav-tab-btn" data-tab="tab-enroll" onclick="switchTab('tab-enroll')">
-            <i data-lucide="user-plus" style="width: 16px;"></i>
-            <span>Register Staff</span>
-          </button>
-          <button class="nav-tab-btn" data-tab="tab-users" onclick="switchTab('tab-users')">
-            <i data-lucide="users" style="width: 16px;"></i>
-            <span>Staff Directory</span>
-          </button>
-          <button class="nav-tab-btn" data-tab="tab-attendance" onclick="switchTab('tab-attendance')">
-            <i data-lucide="clipboard-list" style="width: 16px;"></i>
-            <span>Attendance Audit</span>
-          </button>
-          <button class="nav-tab-btn" data-tab="tab-settings" onclick="switchTab('tab-settings')">
-            <i data-lucide="sliders" style="width: 16px;"></i>
-            <span>AI Calibration</span>
-          </button>
-        </div>
-      </div>
+      <nav class="bi-nav">
+        {% if is_branch_manager and bound_branch %}
+        <a href="{{ bound_branch.branch_url }}" class="bi-nav-link">← Back to {{ bound_branch.branch_name }}</a>
+        <span class="bi-nav-link active">Enroll People</span>
+        {% else %}
+        <a href="/" class="bi-nav-link">Home</a>
+        <a href="/server" class="bi-nav-link">Locations</a>
+        <a href="/admin/dashboard" class="bi-nav-link active">Admin</a>
+        <a href="/kiosk/scanner" class="bi-nav-link">Check-In Kiosk</a>
+        {% endif %}
+      </nav>
 
-      <!-- Admin Profile & Kiosk Quick Launch -->
-      <div class="nav-controls">
-        <a href="/kiosk/scanner" target="_blank" class="btn btn-secondary" style="font-size: 0.84rem; padding: 8px 16px; border-color: rgba(6, 182, 212, 0.4); color: var(--cyan);">
-          <i data-lucide="external-link" style="width: 15px;"></i>
-          <span>Launch Kiosk</span>
-        </a>
-        <div class="user-profile-pill">
-          <div class="user-avatar-bubble">
-            {{ admin.username[0]|upper }}
-          </div>
-          <div style="line-height: 1.2;">
-            <div style="font-size: 0.84rem; font-weight: 700;">{{ admin.name }}</div>
-            <div style="font-size: 0.7rem; color: var(--text-dim);">Administrator</div>
-          </div>
+      <div class="bi-topbar-right">
+        <button class="btn btn-secondary" style="padding:6px 12px;font-size:12.5px;" onclick="window.BiFedUI.toggleTheme()">
+          <span data-theme-label>Dark</span>
+        </button>
+        <div class="user-profile-pill" style="padding:4px 10px;">
+          <div class="user-avatar-bubble" style="width:26px;height:26px;font-size:12px;">{{ admin.username[0]|upper }}</div>
+          <span style="font-size:12.5px;font-weight:600;">{{ admin.name }}</span>
         </div>
-        <a href="/admin/logout" class="btn btn-secondary" style="padding: 8px 12px; color: var(--danger);" title="Sign Out">
-          <i data-lucide="log-out" style="width: 16px;"></i>
+        <a href="{{ (bound_branch.branch_url ~ '/sso-logout') if (is_branch_manager and bound_branch) else '/admin/logout' }}" class="btn btn-secondary" style="padding:6px 10px;" title="Sign Out">
+          <i data-lucide="log-out" style="width:15px;height:15px;"></i>
         </a>
       </div>
-    </nav>
+    </header>
 
-    <!-- Main Container Content -->
-    <main class="admin-container">
-      
+    <!-- Simple, Plain-English Sub-Navigation -->
+    <div class="bi-subnav">
+      {% if not is_branch_manager %}
+      <button class="nav-tab-btn bi-subtab active" data-tab="tab-overview" onclick="switchTab('tab-overview')">Overview</button>
+      {% endif %}
+      <button class="nav-tab-btn bi-subtab {{ 'active' if is_branch_manager else '' }}" data-tab="tab-enroll" onclick="switchTab('tab-enroll')">{{ 'Add Face + Voice' if is_branch_manager else 'System Check' }}</button>
+      {% if not is_branch_manager %}
+      <button class="nav-tab-btn bi-subtab" data-tab="tab-users" onclick="switchTab('tab-users')">People</button>
+      <button class="nav-tab-btn bi-subtab" data-tab="tab-attendance" onclick="switchTab('tab-attendance')">Attendance</button>
+      {% endif %}
+      <button class="nav-tab-btn bi-subtab" data-tab="tab-voice-verify" onclick="switchTab('tab-voice-verify')">Voice Test</button>
+      {% if not is_branch_manager %}
+      <button class="nav-tab-btn bi-subtab" data-tab="tab-settings" onclick="switchTab('tab-settings')">Settings</button>
+      {% endif %}
+    </div>
+
+    <main class="admin-container" style="padding-top:24px;">
+
       <!-- ==================== TAB 1: OVERVIEW ==================== -->
+      {% if not is_branch_manager %}
       <section id="tab-overview" class="tab-pane active">
-        <!-- Welcome & System Pulse Bar -->
         <div class="clay-card overview-welcome-card">
           <div>
-            <div class="welcome-info-title">
-              Good day, <span class="gradient-text">{{ admin.name }}</span>
-            </div>
-            <p style="color: var(--text-muted); font-size: 0.88rem;">
-              BiFed-S Face Recognition & Anti-Spoofing Edge Client is active and monitoring continuous check-ins.
+            <div class="welcome-info-title" style="font-size:1.6rem;">Welcome back, {{ admin.name }}</div>
+            <p style="color:var(--text-muted);font-size:0.92rem;margin-top:4px;">
+              System is ready for daily face and voice attendance. All personal profiles stay stored locally.
             </p>
           </div>
-          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-            <div class="pulse-badge">
-              <span class="pulse-dot-green"></span>
-              <span>AI INFERENCE ENGINE ACTIVE</span>
-            </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            {% if not is_branch_manager %}
+            <a href="/server?add=1" class="btn btn-secondary">
+              <i data-lucide="plus" style="width:15px;"></i>
+              <span>Add Location</span>
+            </a>
+            {% endif %}
             <button class="btn btn-primary" onclick="switchTab('tab-enroll')">
-              <i data-lucide="user-plus" style="width: 16px;"></i>
-              <span>Enroll Staff</span>
+              <i data-lucide="{{ 'user-plus' if is_branch_manager else 'activity' }}" style="width:15px;"></i>
+              <span>{{ 'Add Person' if is_branch_manager else 'Test Face & Voice' }}</span>
             </button>
           </div>
         </div>
 
-        <!-- 4 Claymorphic Key Metric Cards -->
         <div class="stats-grid">
-          <!-- Card 1 -->
           <div class="clay-card stat-card">
             <div class="stat-card-header">
-              <span>Total Enrolled Staff</span>
-              <div class="clay-icon-bubble" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); color: #1d4ed8;">
-                <i data-lucide="users" style="width: 24px;"></i>
-              </div>
+              <span>Registered People</span>
+              <i data-lucide="users" style="width:18px;color:var(--text-dim);"></i>
             </div>
             <div class="stat-val" id="statTotalUsers">{{ stats.total_users }}</div>
             <div class="stat-footer-text">
-              <i data-lucide="database" style="width: 15px; color: var(--primary);"></i>
-              <span>Active embeddings in gallery</span>
+              <span id="statBioSummary">Voice added: {{ stats.voice_enrolled_users or 0 }}</span>
             </div>
           </div>
 
-          <!-- Card 2 -->
           <div class="clay-card stat-card">
             <div class="stat-card-header">
-              <span>Today's Present</span>
-              <div class="clay-icon-bubble" style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #047857;">
-                <i data-lucide="user-check" style="width: 24px;"></i>
-              </div>
+              <span>Present Today</span>
+              <i data-lucide="user-check" style="width:18px;color:var(--text-dim);"></i>
             </div>
-            <div class="stat-val" style="color: #059669;" id="statTodayPresent">{{ stats.today_present }}</div>
-            <div class="stat-footer-text">
-              <i data-lucide="check-circle" style="width: 15px; color: var(--success);"></i>
-              <span>Verified via kiosk scanner</span>
-            </div>
+            <div class="stat-val" id="statTodayPresent">{{ stats.today_present }}</div>
+            <div class="stat-footer-text"><span>Checked in today</span></div>
           </div>
 
-          <!-- Card 3 -->
           <div class="clay-card stat-card">
             <div class="stat-card-header">
-              <span>Late Arrivals</span>
-              <div class="clay-icon-bubble" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #b45309;">
-                <i data-lucide="clock-alert" style="width: 24px;"></i>
-              </div>
+              <span>Late Today</span>
+              <i data-lucide="clock" style="width:18px;color:var(--text-dim);"></i>
             </div>
-            <div class="stat-val" style="color: #d97706;" id="statTodayLate">{{ stats.today_late }}</div>
-            <div class="stat-footer-text">
-              <i data-lucide="alert-triangle" style="width: 15px; color: var(--warning);"></i>
-              <span>Clocked in after {{ settings.get('late_cutoff_time', '09:30') }}</span>
-            </div>
+            <div class="stat-val" id="statTodayLate">{{ stats.today_late }}</div>
+            <div class="stat-footer-text"><span>After {{ settings.get('late_cutoff_time', '09:30') }}</span></div>
           </div>
 
-          <!-- Card 4 -->
           <div class="clay-card stat-card">
             <div class="stat-card-header">
               <span>Attendance Rate</span>
-              <div class="clay-icon-bubble" style="background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%); color: #0e7490;">
-                <i data-lucide="trending-up" style="width: 24px;"></i>
-              </div>
+              <i data-lucide="trending-up" style="width:18px;color:var(--text-dim);"></i>
             </div>
-            <div class="stat-val" style="color: #0284c7;" id="statAttendanceRate">{{ stats.attendance_rate }}</div>
-            <div class="stat-footer-text">
-              <i data-lucide="bar-chart-2" style="width: 15px; color: var(--cyan);"></i>
-              <span>Overall staff compliance today</span>
-            </div>
+            <div class="stat-val" id="statAttendanceRate">{{ stats.attendance_rate }}</div>
+            <div class="stat-footer-text"><span>Today’s summary</span></div>
           </div>
         </div>
 
-        <!-- Two-Column Overview Layout: Live Feed & Telemetry -->
         <div class="overview-dashboard-grid">
-          <!-- Left: Recent Attendance Feed -->
           <div class="clay-card data-table-card">
             <div class="table-header-bar">
               <div>
-                <h3 style="font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                  <i data-lucide="activity" style="width: 18px; color: var(--primary);"></i>
-                  <span>Recent Attendance Punches</span>
-                </h3>
-                <div style="font-size: 0.8rem; color: var(--text-muted);">Real-time kiosk verifications stream</div>
+                <h3 style="font-size:1.05rem;font-weight:700;">Recent Check-Ins</h3>
+                <div style="font-size:0.8rem;color:var(--text-muted);">Latest verified arrivals</div>
               </div>
-              <div style="display: flex; gap: 8px;">
-                <button class="btn btn-secondary" style="font-size: 0.82rem; padding: 7px 14px;" onclick="switchTab('tab-attendance')">
-                  <span>View All</span>
-                  <i data-lucide="arrow-right" style="width: 14px;"></i>
-                </button>
-              </div>
+              <button class="btn btn-secondary" style="font-size:0.8rem;padding:6px 12px;" onclick="switchTab('tab-attendance')">
+                <span>View All</span>
+              </button>
             </div>
-
             <div class="table-responsive">
               <table class="admin-table">
                 <thead>
-                  <tr>
-                    <th>Staff Member</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                    <th>AI Match & PAD</th>
-                  </tr>
+                  <tr><th>Person</th><th>Time</th><th>Status</th><th>Method</th></tr>
                 </thead>
                 <tbody id="overviewRecentLogs">
-                  <!-- Dynamically populated via admin.js -->
-                  <tr><td colspan="4" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading live check-in feed...</td></tr>
+                  <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted);">Loading check-ins...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          <!-- Right Column: System Telemetry & Quick Launchpad -->
-          <div style="display: flex; flex-direction: column; gap: 24px;">
-            <!-- BiFed-S FL Modality Card -->
+          <div style="display:flex;flex-direction:column;gap:20px;">
             <div class="clay-card telemetry-card">
-              <div style="display: flex; align-items: center; justify-content: space-between;">
-                <h3 style="font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                  <i data-lucide="cpu" style="width: 18px; color: var(--cyan);"></i>
-                  <span>BiFed-S FL Client Telemetry</span>
-                </h3>
-                <span class="badge badge-active" style="font-size: 0.72rem;">Online</span>
-              </div>
-
-              <div class="telemetry-item">
-                <span class="telemetry-label"><i data-lucide="shield" style="width: 14px;"></i> Modality Architecture</span>
-                <span class="telemetry-value">Visual (Face + PAD)</span>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="font-size:1rem;font-weight:700;">System Status</h3>
+                <span class="badge {{ 'badge-present' if model_status.is_ready else 'badge-late' }}" style="font-size:0.7rem;">{{ 'Ready' if model_status.is_ready else 'Setup Needed' }}</span>
               </div>
               <div class="telemetry-item">
-                <span class="telemetry-label"><i data-lucide="brain" style="width: 14px;"></i> Feature Extractor</span>
-                <span class="telemetry-value">ArcFace (512-d)</span>
+                <span class="telemetry-label">Camera Check</span>
+                <span class="telemetry-value">Ready</span>
               </div>
               <div class="telemetry-item">
-                <span class="telemetry-label"><i data-lucide="scan" style="width: 14px;"></i> Liveness Ensemble</span>
-                <span class="telemetry-value">MiniFASNet V2+V1SE</span>
+                <span class="telemetry-label">Voice Check</span>
+                <span class="telemetry-value">{{ 'Ready' if (voice_status.all_core_ready or voice_status.weights_installed) else 'Not Ready' }}</span>
               </div>
               <div class="telemetry-item">
-                <span class="telemetry-label"><i data-lucide="lock" style="width: 14px;"></i> Privacy Protocol</span>
-                <span class="telemetry-value" style="color: #34d399;">Local Edge Inference</span>
+                <span class="telemetry-label">Privacy Mode</span>
+                <span class="telemetry-value">Local Only</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">Check-In Mode</span>
+                <span class="telemetry-value">{{ 'Test Mode' if settings.get('app_mode', 'EVALUATION') == 'EVALUATION' else ('Face Only' if settings.get('app_mode') == 'LEGACY_FACE' else 'Face + Voice') }}</span>
               </div>
             </div>
 
-            <!-- Quick Actions Launchpad -->
             <div class="clay-card telemetry-card">
-              <h3 style="font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                <i data-lucide="zap" style="width: 18px; color: #fbbf24;"></i>
-                <span>Quick Actions</span>
-              </h3>
-
+              <h3 style="font-size:1rem;font-weight:700;">Quick Actions</h3>
               <div class="quick-actions-grid">
                 <div class="quick-action-btn" onclick="switchTab('tab-enroll')">
-                  <div class="clay-icon-bubble" style="width: 38px; height: 38px; background: rgba(59,130,246,0.2); color: var(--primary);">
-                    <i data-lucide="user-plus" style="width: 18px;"></i>
-                  </div>
-                  <span>Enroll Staff</span>
+                  <i data-lucide="user-plus" style="width:18px;"></i>
+                  <span>Add Person</span>
                 </div>
-
+                <div class="quick-action-btn" onclick="switchTab('tab-voice-verify')">
+                  <i data-lucide="mic" style="width:18px;"></i>
+                  <span>Voice Test</span>
+                </div>
+                {% if is_branch_manager and bound_branch %}
+                <a href="{{ bound_branch.branch_url }}" class="quick-action-btn">
+                  <i data-lucide="building-2" style="width:18px;"></i>
+                  <span>Back to Branch</span>
+                </a>
+                {% else %}
                 <a href="/kiosk/scanner" target="_blank" class="quick-action-btn">
-                  <div class="clay-icon-bubble" style="width: 38px; height: 38px; background: rgba(6,182,212,0.2); color: var(--cyan);">
-                    <i data-lucide="scan-face" style="width: 18px;"></i>
-                  </div>
+                  <i data-lucide="scan-face" style="width:18px;"></i>
                   <span>Open Kiosk</span>
                 </a>
-
                 <a href="/api/admin/export-attendance" class="quick-action-btn">
-                  <div class="clay-icon-bubble" style="width: 38px; height: 38px; background: rgba(16,185,129,0.2); color: var(--success);">
-                    <i data-lucide="download" style="width: 18px;"></i>
-                  </div>
+                  <i data-lucide="download" style="width:18px;"></i>
                   <span>Export CSV</span>
                 </a>
-
-                <div class="quick-action-btn" onclick="switchTab('tab-settings')">
-                  <div class="clay-icon-bubble" style="width: 38px; height: 38px; background: rgba(139,92,246,0.2); color: var(--purple);">
-                    <i data-lucide="sliders" style="width: 18px;"></i>
-                  </div>
-                  <span>Tune Thresholds</span>
-                </div>
+                <a href="/server" class="quick-action-btn">
+                  <i data-lucide="building-2" style="width:18px;"></i>
+                  <span>Locations</span>
+                </a>
+                {% endif %}
               </div>
             </div>
           </div>
         </div>
       </section>
+      {% endif %}
 
-      <!-- ==================== TAB 2: BIOMETRIC ENROLLMENT STUDIO ==================== -->
-      <section id="tab-enroll" class="tab-pane">
-        <div class="enrollment-studio">
-          <!-- Camera Preview Panel -->
-          <div class="clay-card" style="padding: 26px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-              <div>
-                <h2 style="font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                  <i data-lucide="camera" style="width: 20px; color: var(--cyan);"></i>
-                  <span>Biometric Capture Stream</span>
-                </h2>
-                <div style="font-size: 0.8rem; color: var(--text-muted);">Real-time quality gate & SCRFD facial landmark tracking</div>
+      <!-- ==================== TAB 2: SYSTEM CHECK (ADMIN) / ADD PERSON (BRANCH MANAGER) ==================== -->
+      <section id="tab-enroll" class="tab-pane {{ 'active' if is_branch_manager else '' }}">
+        {% if not is_branch_manager %}
+        <div class="clay-card" style="padding:26px;max-width:860px;margin:0 auto;">
+          <div style="margin-bottom:18px;">
+            <h2 style="font-size:1.25rem;font-weight:700;">Live System Check (Zero Storage)</h2>
+            <p style="font-size:0.86rem;color:var(--text-muted);margin-top:4px;">
+              Central Admin can verify that camera and voice checks are working across connected locations.
+              <strong>No photos, audio, personal records, or biometric vectors are saved centrally.</strong>
+              To register a person, open that branch from <a href="/server" style="text-decoration:underline;color:var(--text-heading);">Locations</a>.
+            </p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;">
+            <div style="border:1px solid var(--border);border-radius:8px;padding:18px;background:var(--bg-card-subtle);">
+              <div style="font-weight:700;margin-bottom:8px;">Test Camera &amp; Encrypted Branch Query</div>
+              <video id="adminTestVideo" autoplay playsinline muted style="width:100%;border-radius:6px;background:#000;aspect-ratio:4/3;object-fit:cover;margin-bottom:10px;"></video>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <button type="button" class="btn btn-secondary" onclick="window._startAdminCam()">Start Camera</button>
+                <button type="button" class="btn btn-primary" onclick="window._runAdminFaceTest()">Test Face Check</button>
               </div>
-              <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.82rem;" onclick="resetEnrollmentSession()">
-                <i data-lucide="rotate-ccw" style="width: 14px;"></i> Reset
-              </button>
+              <div id="adminFaceTestOut" style="font-size:0.82rem;color:var(--text-muted);">Nothing stored. Tests detection, liveness, and encrypted peer query.</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:8px;padding:18px;background:var(--bg-card-subtle);">
+              <div style="font-weight:700;margin-bottom:8px;">Test Microphone &amp; Voice Check</div>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">Upload or record a short audio clip to confirm quality and fake-voice protection work (zero storage).</p>
+              <label class="btn btn-primary" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                <span>Upload Audio to Test</span>
+                <input type="file" accept="audio/*,.wav,.webm,.mp3,.ogg,.flac,.m4a" style="display:none;" onchange="window._runAdminVoiceFileTest(event)">
+              </label>
+              <div id="adminVoiceTestOut" style="font-size:0.82rem;color:var(--text-muted);margin-top:12px;">Nothing stored. Runs checks in memory only.</div>
+            </div>
+          </div>
+          <script>
+            window._adminTestStream = null;
+            window._startAdminCam = async function () {
+              try {
+                const v = document.getElementById("adminTestVideo");
+                window._adminTestStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+                v.srcObject = window._adminTestStream;
+                document.getElementById("adminFaceTestOut").textContent = "Camera active — click Test Face Check.";
+              } catch (_) {
+                document.getElementById("adminFaceTestOut").textContent = "Camera permission denied or unavailable.";
+              }
+            };
+            window._runAdminFaceTest = async function () {
+              const out = document.getElementById("adminFaceTestOut");
+              const v = document.getElementById("adminTestVideo");
+              if (!v || !v.videoWidth) { out.textContent = "Click Start Camera first."; return; }
+              const c = document.createElement("canvas");
+              c.width = v.videoWidth; c.height = v.videoHeight;
+              c.getContext("2d").drawImage(v, 0, 0);
+              out.textContent = "Testing (encrypted query, nothing stored)…";
+              const res = await fetch("/api/admin/test/face", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ frame: c.toDataURL("image/jpeg", 0.88), query_branches: true }),
+              });
+              const d = await res.json();
+              out.textContent = `${d.message || "Done"} (${d.latency_ms ?? 0} ms · stored=false)`;
+            };
+            window._runAdminVoiceFileTest = async function (ev) {
+              const f = ev.target.files?.[0];
+              const out = document.getElementById("adminVoiceTestOut");
+              if (!f) return;
+              out.textContent = "Testing voice (nothing stored)…";
+              const fd = new FormData();
+              fd.append("audio", f, f.name);
+              const res = await fetch("/api/admin/test/voice", { method: "POST", body: fd });
+              const d = await res.json();
+              out.textContent = `${d.user_message || d.status} (${d.latency_ms ?? 0} ms · stored=false)`;
+              ev.target.value = "";
+            };
+          </script>
+        </div>
+        {% else %}
+        <div class="clay-card" style="padding:14px 20px;margin-bottom:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span id="wizBadge1" class="badge badge-active">1. Details</span>
+            <span style="color:var(--text-dim);">→</span>
+            <span id="wizBadge2" class="badge">2. Face Photos (5)</span>
+            <span style="color:var(--text-dim);">→</span>
+            <span id="wizBadge3" class="badge">3. Voice Clips (3)</span>
+            <span style="color:var(--text-dim);">→</span>
+            <span id="wizBadge4" class="badge">4. Check</span>
+            <span style="color:var(--text-dim);">→</span>
+            <span id="wizBadge5" class="badge">5. Done</span>
+          </div>
+          <button class="btn btn-secondary" style="padding:6px 12px;font-size:0.8rem;" onclick="resetEnrollmentWizard()">Start Over</button>
+        </div>
+
+        <div class="enrollment-studio">
+          <!-- Left: Camera & Microphone -->
+          <div class="clay-card" style="padding:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:1.1rem;font-weight:700;">Step 2: Face Photos</h2>
+                <div style="font-size:0.8rem;color:var(--text-muted);">Look straight at the camera with good lighting. We capture 5 clear photos automatically.</div>
+              </div>
             </div>
 
             <div class="camera-feed-box">
               <video id="enrollVideo" autoplay playsinline muted></video>
               <canvas id="enrollCanvas"></canvas>
-
               <div class="camera-overlay-hud">
-                <div id="enrollQualityBadge" class="hud-status-badge">Waiting for face...</div>
-                <div style="background: rgba(0,0,0,0.65); padding: 5px 12px; border-radius: var(--radius-full); font-size: 0.75rem; font-family: var(--font-mono); border: 1px solid rgba(255,255,255,0.1);">
-                  640x640 SCRFD
-                </div>
+                <div id="enrollQualityBadge" class="hud-status-badge">Waiting for face…</div>
               </div>
             </div>
 
-            <!-- Capture Progress -->
-            <div style="margin-top: 18px;">
-              <div style="display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600;">
-                <span id="enrollStatusText" style="color: #93c5fd;">Position face in center</span>
-                <span id="enrollSampleCountText" style="color: var(--text-muted); font-family: var(--font-mono);">0 / 5 samples</span>
+            <div style="margin-top:14px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:600;">
+                <span id="enrollStatusText">Position face in the center</span>
+                <span id="enrollSampleCountText" style="color:var(--text-muted);font-family:var(--font-mono);">0 / 5 photos</span>
               </div>
               <div class="sample-progress-bar">
                 <div id="enrollProgressFill" class="sample-progress-fill"></div>
               </div>
             </div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:22px 0;">
+
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <div>
+                  <h3 style="font-size:1.05rem;font-weight:700;">Step 3: Voice Clips</h3>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">Record 3 short clips (4–6 seconds each). Speak normally in English or Telugu.</div>
+                </div>
+                <span id="voiceSampleCountBadge" class="badge badge-active" style="font-family:var(--font-mono);">0 / 3</span>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+                <label for="enrollMicSelect" style="font-size:0.8rem;font-weight:600;color:var(--text-dim);white-space:nowrap;">Microphone:</label>
+                <select id="enrollMicSelect" class="form-control" style="padding:6px 10px;font-size:0.82rem;height:auto;">
+                  <option value="">Default Microphone</option>
+                </select>
+              </div>
+
+              <canvas id="enrollWaveformCanvas" width="460" height="60" style="width:100%;height:60px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-subtle);"></canvas>
+              <div style="height:6px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:8px;">
+                <div id="enrollMicLevelFill" style="height:100%;width:0%;background:var(--primary);transition:width 0.08s linear;"></div>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+                <button type="button" id="recordVoiceBtn" class="btn btn-primary" onclick="toggleEnrollVoiceRecording()" disabled title="Save face photos first">
+                  <i data-lucide="mic" style="width:15px;"></i>
+                  <span>Record Voice Clip</span>
+                </button>
+                <button type="button" id="testMicBtn" class="btn btn-secondary" onclick="toggleMicTest()" style="font-size:0.82rem;">
+                  <span>Test Mic</span>
+                </button>
+                <label class="btn btn-secondary" style="cursor:pointer;font-size:0.82rem;margin:0;">
+                  <span>Upload Audio</span>
+                  <input type="file" id="enrollVoiceFileInput" accept="audio/*,.wav,.webm,.mp3,.flac,.ogg" style="display:none;" onchange="uploadEnrollVoiceFile(event)">
+                </label>
+                <span id="enrollVoiceTimer" style="font-family:var(--font-mono);font-size:0.82rem;color:var(--text-dim);">0.0s</span>
+              </div>
+              <div id="enrollVoiceBackendNote" style="font-size:0.78rem;margin-top:10px;padding:8px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-subtle);color:var(--text-muted);">
+                {% if voice_status.all_core_ready or voice_status.weights_installed %}
+                  Voice recording is ready.
+                {% else %}
+                  Voice setup is not complete on this computer yet. You can still test your microphone.
+                {% endif %}
+              </div>
+              <audio id="micTestPlayback" controls style="display:none;width:100%;margin-top:8px;height:34px;"></audio>
+              <div id="enrollVoiceFeedback" style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;">
+                Fill in the person’s details on the right, then click <strong>Save Face Photos</strong> to unlock voice recording.
+              </div>
+            </div>
           </div>
 
-          <!-- User Details Form -->
-          <div class="clay-card" style="padding: 28px;">
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-              <i data-lucide="user-check" style="width: 20px; color: var(--primary);"></i>
-              <span>Staff Registration Details</span>
-            </h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 22px;">
-              High-dimensional 512-d embeddings will be normalized and linked to this employee profile.
+          <!-- Right: Profile Form -->
+          <div class="clay-card" style="padding:26px;">
+            <h2 style="font-size:1.15rem;font-weight:700;margin-bottom:4px;">Step 1: Person Details</h2>
+            <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:18px;">
+              Basic details for this staff member or student.
             </p>
 
             <form id="enrollUserForm">
+              <input type="hidden" id="enrollBranchId" value="{{ bound_branch.client_id if bound_branch else '' }}">
+              <div id="enrollBranchTag" class="badge badge-outline" style="{{ 'display:inline-flex;' if bound_branch else 'display:none;' }}margin-bottom:12px;">{{ ('Location: ' ~ bound_branch.branch_name) if bound_branch else '' }}</div>
               <div class="form-group">
-                <label class="form-label" for="enrollEmpId">
-                  <i data-lucide="hash" style="width: 14px;"></i> Employee / Student ID *
-                </label>
-                <input type="text" id="enrollEmpId" class="form-control" placeholder="EMP-1001" required>
+                <label class="form-label" for="enrollEmpId">ID Number *</label>
+                <input type="text" id="enrollEmpId" class="form-control" placeholder="e.g. 1001" required>
               </div>
-
               <div class="form-group">
-                <label class="form-label" for="enrollName">
-                  <i data-lucide="user" style="width: 14px;"></i> Full Name *
-                </label>
-                <input type="text" id="enrollName" class="form-control" placeholder="Jane Doe" required>
+                <label class="form-label" for="enrollName">Full Name *</label>
+                <input type="text" id="enrollName" class="form-control" placeholder="e.g. Priya Sharma" required>
               </div>
-
               <div class="form-group">
-                <label class="form-label" for="enrollDept">
-                  <i data-lucide="building" style="width: 14px;"></i> Department / Class *
-                </label>
-                <input type="text" id="enrollDept" class="form-control" placeholder="AI Research / Engineering" required>
+                <label class="form-label" for="enrollDept">Department / Group *</label>
+                <input type="text" id="enrollDept" class="form-control" placeholder="e.g. Engineering" required>
               </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div class="form-group">
-                  <label class="form-label" for="enrollEmail">
-                    <i data-lucide="mail" style="width: 14px;"></i> Email Address
-                  </label>
-                  <input type="email" id="enrollEmail" class="form-control" placeholder="jane@company.com">
+                  <label class="form-label" for="enrollEmail">Email (Optional)</label>
+                  <input type="email" id="enrollEmail" class="form-control" placeholder="name@example.com">
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="enrollPhone">
-                    <i data-lucide="phone" style="width: 14px;"></i> Phone Number
-                  </label>
-                  <input type="tel" id="enrollPhone" class="form-control" placeholder="+1 (555) 000-0000">
+                  <label class="form-label" for="enrollPhone">Phone (Optional)</label>
+                  <input type="tel" id="enrollPhone" class="form-control" placeholder="+91 90000 00000">
                 </div>
               </div>
+              <div class="form-group">
+                <label class="form-label" for="enrollDesignation">Role (Optional)</label>
+                <input type="text" id="enrollDesignation" class="form-control" placeholder="e.g. Staff / Student">
+              </div>
 
-              <button type="submit" id="enrollSubmitBtn" class="btn btn-primary" style="width: 100%; height: 50px; margin-top: 14px; font-size: 0.96rem;">
-                <span>Complete Biometric Registration</span>
-                <i data-lucide="check" style="width: 18px;"></i>
-              </button>
+              <div style="background:var(--bg-card-subtle);border:1px solid var(--border);border-radius:6px;padding:14px;margin:14px 0;font-size:0.84rem;display:grid;gap:7px;">
+                <div style="display:flex;justify-content:space-between;"><span>Face Photos</span><strong id="sumFaceSamples">0 / 5</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span>Sync Copy</span><strong id="sumFaceNetSamples">0 / 5</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span>Voice Clips</span><strong id="sumVoiceSamples">0 / 3</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span>Face Check</span><strong id="sumFaceLive">Pending</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span>Voice Check</span><strong id="sumVoiceLive">Pending</strong></div>
+                <div style="display:flex;justify-content:space-between;"><span>System Status</span><strong id="sumFlModel">{{ 'Ready' if model_status.is_ready else 'Setup Needed' }}</strong></div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button type="button" id="enrollValidateFaceBtn" class="btn btn-primary" style="width:100%;height:44px;" onclick="startSessionAndSubmitFace()">
+                  <span>Save Face Photos &amp; Continue</span>
+                </button>
+                <button type="submit" id="enrollSubmitBtn" class="btn btn-primary" style="width:100%;height:44px;" disabled>
+                  <span>Finish &amp; Save Profile</span>
+                </button>
+                <button type="button" id="enrollFaceOnlyBtn" class="btn btn-secondary" style="width:100%;font-size:0.82rem;" onclick="completeEnrollment(true)" disabled>
+                  Save Face Only (Add Voice Later)
+                </button>
+              </div>
             </form>
           </div>
         </div>
+        {% endif %}
       </section>
 
-      <!-- ==================== TAB 3: ENROLLED DIRECTORY ==================== -->
+      <!-- ==================== TAB 3: PEOPLE ==================== -->
+      {% if not is_branch_manager %}
       <section id="tab-users" class="tab-pane">
         <div class="clay-card data-table-card">
           <div class="table-header-bar">
             <div>
-              <h2 style="font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                <i data-lucide="users" style="width: 20px; color: var(--primary);"></i>
-                <span>Enrolled Staff Directory</span>
-              </h2>
-              <div style="font-size: 0.82rem; color: var(--text-muted);">Manage registered users and stored face embedding vectors</div>
+              <h2 style="font-size:1.2rem;font-weight:700;">People</h2>
+              <div style="font-size:0.82rem;color:var(--text-muted);">Everyone registered at this location.</div>
             </div>
-
-            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-              <input type="text" id="userSearchInput" class="form-control" placeholder="Search by name, ID, or dept..." style="padding: 8px 14px; font-size: 0.85rem; width: 240px;" oninput="filterUsersList()">
-              <button class="btn btn-primary" style="font-size: 0.85rem;" onclick="switchTab('tab-enroll')">
-                <i data-lucide="user-plus" style="width: 16px;"></i>
-                <span>Enroll Staff</span>
-              </button>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="userSearchInput" class="form-control" placeholder="Search name, ID, or group..." style="padding:8px 12px;font-size:0.85rem;width:230px;" oninput="filterUsersList()">
+              <button class="btn btn-primary" style="font-size:0.84rem;" onclick="switchTab('tab-enroll')">Add Person</button>
             </div>
           </div>
-
           <div class="table-responsive">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Staff Member</th>
-                  <th>Employee ID</th>
+                  <th>Name</th>
+                  <th>ID</th>
                   <th>Department</th>
-                  <th>Biometric Samples</th>
-                  <th>Registered Date</th>
-                  <th>Action</th>
+                  <th>Face</th>
+                  <th>Voice</th>
+                  <th>Ready</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="usersTableBody">
-                {% if users %}
-                  {% for u in users %}
-                  <tr>
-                    <td>
-                      <div class="user-avatar-cell">
-                        <img src="{{ u.avatar_path or 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100' }}" class="avatar-img" alt="Avatar" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100';">
-                        <div>
-                          <div style="font-weight: 700; color: var(--text-main);">{{ u.name }}</div>
-                          <div style="font-size: 0.8rem; color: var(--text-dim);">{{ u.email or 'No email registered' }}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td><span style="font-family: var(--font-mono); color: var(--primary); font-weight:700;">{{ u.employee_id }}</span></td>
-                    <td>{{ u.department }}</td>
-                    <td><span class="badge badge-active">{{ u.sample_count }} Embeddings</span></td>
-                    <td style="color: var(--text-dim); font-size: 0.85rem;">{{ u.created_at or 'Recently' }}</td>
-                    <td>
-                      <button class="btn btn-secondary" style="padding: 6px 12px; color: var(--danger);" onclick="deleteUserPrompt('{{ u.employee_id }}', '{{ u.name }}')" title="Delete Profile">
-                        <i data-lucide="trash-2" style="width: 14px;"></i>
-                      </button>
-                    </td>
-                  </tr>
-                  {% endfor %}
-                {% else %}
-                  <tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-dim);">No staff registered yet. Use the Register Staff tab to enroll.</td></tr>
-                {% endif %}
+                <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-dim);">Loading people…</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: ATTENDANCE RECORDS ==================== -->
+      <!-- ==================== TAB 4: ATTENDANCE ==================== -->
       <section id="tab-attendance" class="tab-pane">
         <div class="clay-card data-table-card">
           <div class="table-header-bar">
             <div>
-              <h2 style="font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                <i data-lucide="clipboard-list" style="width: 20px; color: var(--cyan);"></i>
-                <span>Live Attendance & Verification Audit</span>
-              </h2>
-              <div style="font-size: 0.82rem; color: var(--text-muted);">Complete immutable audit logs recorded by continuous kiosk scanners</div>
+              <h2 style="font-size:1.2rem;font-weight:700;">Attendance History</h2>
+              <div style="font-size:0.82rem;color:var(--text-muted);">View and download daily check-in records.</div>
             </div>
-
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-              <input type="text" id="attendanceSearchInput" class="form-control" placeholder="Search staff or ID..." style="padding: 8px 14px; font-size: 0.85rem; width: 200px;" oninput="filterAttendanceLogs()">
-              <a href="/api/admin/export-attendance" class="btn btn-secondary" style="font-size: 0.85rem;">
-                <i data-lucide="download" style="width: 16px;"></i>
-                <span>Export CSV</span>
-              </a>
-              <button class="btn btn-cyan" style="font-size: 0.85rem;" onclick="loadAttendanceLogs()">
-                <i data-lucide="refresh-cw" style="width: 16px;"></i>
-                <span>Refresh</span>
-              </button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="attendanceSearchInput" class="form-control" placeholder="Search name or ID..." style="padding:8px 12px;font-size:0.85rem;width:200px;" oninput="filterAttendanceLogs()">
+              <a href="/api/admin/export-attendance" class="btn btn-secondary" style="font-size:0.84rem;">Export CSV</a>
+              <button class="btn btn-primary" style="font-size:0.84rem;" onclick="loadAttendanceLogs()">Refresh</button>
             </div>
           </div>
-
           <div class="table-responsive">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>User</th>
+                  <th>Name</th>
                   <th>Department</th>
-                  <th>Date</th>
-                  <th>Time Clocked</th>
+                  <th>Date &amp; Time</th>
                   <th>Status</th>
-                  <th>AI Match & PAD Score</th>
-                  <th>Kiosk Terminal</th>
+                  <th>Method</th>
+                  <th>Match Details</th>
+                  <th>Kiosk</th>
                 </tr>
               </thead>
-              <tbody id="attendanceTableBody">
-                <!-- Dynamically populated via admin.js -->
+              <tbody id="attendanceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- ==================== TAB 5: VOICE TEST ==================== -->
+      <section id="tab-voice-verify" class="tab-pane">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:20px;">
+          <div class="clay-card" style="padding:24px;">
+            <div style="margin-bottom:14px;">
+              <h3 style="font-size:1.1rem;font-weight:700;">Voice Registration &amp; Test</h3>
+              <p style="font-size:0.82rem;color:var(--text-muted);margin-top:3px;">Add voice clips for a person or test how well a voice recording matches.</p>
+            </div>
+
+            <input type="hidden" id="vvBranchId" value="{{ bound_branch.client_id if bound_branch else '' }}">
+            <div id="vvBranchTag" class="badge badge-outline" style="{{ 'display:inline-flex;' if bound_branch else 'display:none;' }}margin-bottom:12px;">{{ ('Location: ' ~ bound_branch.branch_name) if bound_branch else '' }}</div>
+
+            <div class="form-group" style="margin-bottom:14px;">
+              <label class="form-label" for="vvEmployeeSelect">Select Person</label>
+              <div style="display:flex;gap:8px;">
+                <select id="vvEmployeeSelect" class="form-control" style="flex:1;" onchange="updateVoiceVerifyEmployeeStatus()">
+                  <option value="">Loading…</option>
+                </select>
+                <button type="button" class="btn btn-secondary" style="padding:8px 12px;font-size:0.8rem;" onclick="toggleVoiceLabNewEmployee()">+ New</button>
+                <button type="button" class="btn btn-secondary" style="padding:8px 12px;font-size:0.8rem;" onclick="populateVoiceVerifyEmployees()">Refresh</button>
+              </div>
+              <div id="vvEmployeeStatus" style="font-size:0.78rem;color:var(--text-muted);margin-top:6px;">Choose a person to see their saved voice clips.</div>
+              <div id="vvNewEmployeeBox" style="display:none;margin-top:10px;padding:12px;border-radius:6px;background:var(--bg-card-subtle);border:1px solid var(--border);">
+                <div style="font-size:0.8rem;font-weight:600;margin-bottom:8px;">Quick Add Person (Voice Only)</div>
+                <div style="display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;">
+                  <input type="text" id="vvNewEmpId" class="form-control" placeholder="ID" style="font-size:0.8rem;padding:7px 10px;">
+                  <input type="text" id="vvNewEmpName" class="form-control" placeholder="Full Name" style="font-size:0.8rem;padding:7px 10px;">
+                  <input type="text" id="vvNewEmpDept" class="form-control" placeholder="Dept" value="General" style="font-size:0.8rem;padding:7px 10px;">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px;">
+              <label class="form-label" for="vvMicSelect">Microphone</label>
+              <div style="display:flex;gap:8px;">
+                <select id="vvMicSelect" class="form-control" style="flex:1;">
+                  <option value="">Default Microphone</option>
+                </select>
+                <button type="button" class="btn btn-secondary" style="padding:8px 12px;font-size:0.8rem;" onclick="populateVoiceVerifyMics(true)">Scan</button>
+              </div>
+            </div>
+
+            <div style="padding:14px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-subtle);margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">Voice Fake Protection</div>
+                  <div id="vvAasistHint" style="font-size:0.78rem;color:var(--text-muted);">ON — Blocks recorded or fake voices</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="vvAasistOnBtn" class="btn btn-primary" style="padding:6px 14px;font-size:0.78rem;" onclick="setVoiceVerifyAasist(true)">ON</button>
+                  <button type="button" id="vvAasistOffBtn" class="btn btn-secondary" style="padding:6px 14px;font-size:0.78rem;" onclick="setVoiceVerifyAasist(false)">OFF</button>
+                </div>
+              </div>
+              <label id="vvLogOnlyWrap" style="display:none;align-items:center;gap:8px;font-size:0.78rem;color:var(--text-muted);margin-top:8px;cursor:pointer;">
+                <input type="checkbox" id="vvAasistLogOnly" checked onchange="updateVoiceVerifyAasistUI()">
+                <span>Show protection score without blocking</span>
+              </label>
+            </div>
+
+            <div style="padding:14px;border-radius:6px;border:1px dashed var(--border);margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-weight:600;font-size:0.86rem;">Record (4–6 seconds)</span>
+                <span id="vvRecStatus" style="font-family:var(--font-mono);font-size:0.76rem;color:var(--text-dim);">Idle</span>
+              </div>
+              <canvas id="vvWaveformCanvas" width="420" height="54" style="width:100%;height:54px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card-subtle);"></canvas>
+              <div style="height:5px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:8px;">
+                <div id="vvLevelBar" style="height:100%;width:0%;background:var(--primary);transition:width 0.08s linear;"></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button type="button" id="vvStartRecBtn" class="btn btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="startVoiceVerifyRec()">Record</button>
+                <button type="button" id="vvStopRecBtn" class="btn btn-secondary" style="padding:8px 14px;font-size:0.82rem;" onclick="stopVoiceVerifyRec()" disabled>Stop</button>
+                <label class="btn btn-secondary" style="padding:8px 14px;font-size:0.82rem;cursor:pointer;margin:0;">
+                  Upload Audio
+                  <input type="file" id="vvAudioFileInput" accept="audio/*,.wav,.mp3,.webm,.ogg,.flac,.m4a" style="display:none;" onchange="handleVoiceVerifyFile(this)">
+                </label>
+              </div>
+              <div id="vvAudioMeta" style="font-size:0.76rem;color:var(--text-dim);margin-top:8px;">No audio recorded yet.</div>
+              <audio id="vvAudioPreview" controls style="width:100%;margin-top:8px;display:none;height:36px;"></audio>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;cursor:pointer;">
+              <input type="checkbox" id="vvReplaceExisting">
+              <span>Replace existing saved voice clips</span>
+            </label>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="vvEnrollBtn" class="btn btn-secondary" style="flex:1;min-width:140px;padding:11px;" onclick="runVoiceEnrollDirect()" disabled>Save Voice Clip</button>
+              <button type="button" id="vvVerifyBtn" class="btn btn-primary" style="flex:1;min-width:130px;padding:11px;" onclick="runVoiceVerifyTest()" disabled>Test Match</button>
+              <button type="button" class="btn btn-secondary" style="padding:11px 14px;" onclick="clearVoiceVerifySample()">Clear</button>
+            </div>
+          </div>
+
+          <div class="clay-card" style="padding:24px;">
+            <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:12px;">Result</h3>
+            <div id="vvResultContainer" style="color:var(--text-dim);font-size:0.86rem;padding:24px;border-radius:6px;background:var(--bg-card-subtle);border:1px solid var(--border);text-align:center;">
+              Choose a person, record or upload audio, and click <strong>Test Match</strong>.
+            </div>
+          </div>
+        </div>
+
+        <div class="clay-card data-table-card" style="margin-top:20px;">
+          <div class="table-header-bar">
+            <h3 style="font-size:1rem;font-weight:700;">Recent Test Runs</h3>
+            <button type="button" class="btn btn-secondary" style="padding:6px 12px;font-size:0.78rem;" onclick="clearVoiceVerifyHistory()">Clear</button>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr><th>Time</th><th>Person</th><th>Source</th><th>Protection</th><th>Authenticity</th><th>Voice Match</th><th>Result</th><th>Speed</th></tr>
+              </thead>
+              <tbody id="vvHistoryBody">
+                <tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:18px;">No tests run yet.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 5: SYSTEM SETTINGS ==================== -->
+      <!-- ==================== TAB 6: SETTINGS ==================== -->
+      {% if not is_branch_manager %}
       <section id="tab-settings" class="tab-pane">
-        <div style="max-width: 860px; margin: 0 auto;">
-          <div class="clay-card" style="padding: 34px;">
-            <div style="margin-bottom: 24px;">
-              <h2 style="font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 10px;">
-                <i data-lucide="sliders" style="width: 22px; color: var(--primary);"></i>
-                <span>AI Engine & Security Calibration</span>
-              </h2>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-top: 6px;">
-                Configure ArcFace recognition similarity bounds, MiniFASNet Presentation Attack Detection (PAD) thresholds, and operational rules.
-              </p>
-            </div>
+        <div style="max-width:820px;margin:0 auto;display:grid;gap:20px;">
+          <div class="clay-card" style="padding:28px;">
+            <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:4px;">Settings</h2>
+            <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:22px;">Control how check-in, security checks, and attendance hours work.</p>
 
             <form id="settingsForm">
-              <!-- Category 1: Recognition Engine -->
-              <div style="margin-bottom: 28px;">
-                <h3 style="font-size: 1.05rem; font-weight: 800; color: #1d4ed8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                  <i data-lucide="scan-face" style="width: 18px;"></i>
-                  <span>ArcFace Recognition Parameters</span>
-                </h3>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-                  <div class="form-group">
-                    <label class="form-label" for="cfgMatchThresh">Match Cosine Threshold</label>
-                    <input type="number" step="0.01" min="0.1" max="1.0" id="cfgMatchThresh" class="form-control" value="{{ settings.get('match_thresh', '0.45') }}" required>
-                    <small style="color: var(--text-dim); font-size: 0.76rem;">Default: 0.45. Higher values enforce stricter identity matching.</small>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="cfgMargin">Runner-up Margin Separation</label>
-                    <input type="number" step="0.01" min="0.01" max="0.5" id="cfgMargin" class="form-control" value="{{ settings.get('margin', '0.08') }}" required>
-                    <small style="color: var(--text-dim); font-size: 0.76rem;">Default: 0.08. Rejects ambiguous matches between close faces.</small>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Category 2: Anti-Spoofing & Liveness -->
-              <div style="margin-bottom: 28px;">
-                <h3 style="font-size: 1.05rem; font-weight: 800; color: #0284c7; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                  <i data-lucide="shield-alert" style="width: 18px;"></i>
-                  <span>Presentation Attack Detection (PAD)</span>
-                </h3>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-                  <div class="form-group">
-                    <label class="form-label" for="cfgLiveScoreThresh">MiniFASNet Liveness Threshold</label>
-                    <input type="number" step="0.01" min="0.1" max="1.0" id="cfgLiveScoreThresh" class="form-control" value="{{ settings.get('live_score_thresh', '0.68') }}" required>
-                    <small style="color: var(--text-dim); font-size: 0.76rem;">Default: 0.68. Probability that the face is real (not photo/screen).</small>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="cfgCooldown">Scan Cooldown Window (Minutes)</label>
-                    <input type="number" min="1" max="120" id="cfgCooldown" class="form-control" value="{{ settings.get('cooldown_minutes', '5') }}" required>
-                    <small style="color: var(--text-dim); font-size: 0.76rem;">Prevents duplicate punches if an employee lingers near the camera.</small>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Category 3: Operational Schedules -->
-              <div style="margin-bottom: 24px;">
-                <h3 style="font-size: 1.05rem; font-weight: 800; color: #b45309; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                  <i data-lucide="clock" style="width: 18px;"></i>
-                  <span>Attendance Schedule Rules</span>
-                </h3>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
                 <div class="form-group">
-                  <label class="form-label" for="cfgLateTime">Late Arrival Cutoff Time (HH:MM)</label>
-                  <input type="time" id="cfgLateTime" class="form-control" value="{{ settings.get('late_cutoff_time', '09:30') }}" style="max-width: 240px;" required>
-                  <small style="color: var(--text-dim); font-size: 0.76rem;">Punches recorded after this time are automatically marked as Late.</small>
+                  <label class="form-label" for="cfgAppMode">Check-In Mode</label>
+                  <select id="cfgAppMode" class="form-control">
+                    <option value="LEGACY_FACE" {{ 'selected' if settings.get('app_mode') == 'LEGACY_FACE' else '' }}>Face Only</option>
+                    <option value="ENROLLMENT" {{ 'selected' if settings.get('app_mode') == 'ENROLLMENT' else '' }}>Registration Only</option>
+                    <option value="EVALUATION" {{ 'selected' if settings.get('app_mode', 'EVALUATION') == 'EVALUATION' else '' }}>Test Mode (Safe Trial)</option>
+                    <option value="FEDERATED_MULTIMODAL" {{ 'selected' if settings.get('app_mode') == 'FEDERATED_MULTIMODAL' else '' }}>Face + Voice (Recommended)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgProdAdmission">Save Real Attendance</label>
+                  <select id="cfgProdAdmission" class="form-control">
+                    <option value="false" {{ 'selected' if settings.get('production_admission_enabled', 'false') != 'true' else '' }}>Off (Practice / Testing)</option>
+                    <option value="true" {{ 'selected' if settings.get('production_admission_enabled') == 'true' else '' }}>On (Record Daily Attendance)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgAasistEnforced">Voice Protection (Adding People)</label>
+                  <select id="cfgAasistEnforced" class="form-control">
+                    <option value="true" {{ 'selected' if settings.get('aasist_enforced', 'true') == 'true' else '' }}>On — Block fake recordings (Recommended)</option>
+                    <option value="false" {{ 'selected' if settings.get('aasist_enforced', 'true') != 'true' else '' }}>Off — Log score only</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgKioskAasistEnforced">Voice Protection (Kiosk Check-In)</label>
+                  <select id="cfgKioskAasistEnforced" class="form-control">
+                    <option value="true" {{ 'selected' if settings.get('kiosk_aasist_enforced', 'true') == 'true' else '' }}>On — Block fake recordings (Recommended)</option>
+                    <option value="false" {{ 'selected' if settings.get('kiosk_aasist_enforced', 'true') != 'true' else '' }}>Off — Match speaker only</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgLateTime">Work Start Time (Late After)</label>
+                  <input type="time" id="cfgLateTime" class="form-control" value="{{ settings.get('late_cutoff_time', '09:30') }}" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cfgCooldown">Wait Before Re-Check-In (Minutes)</label>
+                  <input type="number" min="1" max="120" id="cfgCooldown" class="form-control" value="{{ settings.get('cooldown_minutes', '5') }}" required>
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-primary" style="padding: 14px 32px; font-size: 0.95rem;">
-                <i data-lucide="save" style="width: 18px;"></i>
-                <span>Save Configuration Changes</span>
-              </button>
+              <details class="bi-disclosure" style="margin-bottom:20px;">
+                <summary>Advanced Matching Controls (Optional)</summary>
+                <div class="bi-disclosure-body" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div class="form-group">
+                    <label class="form-label" for="cfgDecisionPolicy">Decision Rule</label>
+                    <select id="cfgDecisionPolicy" class="form-control">
+                      <option value="REFERENCE_FUSION" {{ 'selected' if settings.get('decision_policy', 'REFERENCE_FUSION') == 'REFERENCE_FUSION' else '' }}>Standard Combined Check</option>
+                      <option value="STRICT_MULTIMODAL" {{ 'selected' if settings.get('decision_policy') == 'STRICT_MULTIMODAL' else '' }}>Strict (Both Face &amp; Voice Must Pass)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="cfgNativeVoiceThresh">Voice Strictness (0.1–1.0)</label>
+                    <input type="number" step="0.01" min="0.1" max="1.0" id="cfgNativeVoiceThresh" class="form-control" value="{{ settings.get('native_voice_thresh', '0.65') }}">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="cfgMatchThresh">Face Strictness (0.1–1.0)</label>
+                    <input type="number" step="0.01" min="0.1" max="1.0" id="cfgMatchThresh" class="form-control" value="{{ settings.get('match_thresh', '0.45') }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="cfgMargin">Safety Margin (0.01–0.5)</label>
+                    <input type="number" step="0.01" min="0.01" max="0.5" id="cfgMargin" class="form-control" value="{{ settings.get('margin', '0.08') }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="cfgLiveScoreThresh">Face Liveness Strictness (0.1–1.0)</label>
+                    <input type="number" step="0.01" min="0.1" max="1.0" id="cfgLiveScoreThresh" class="form-control" value="{{ settings.get('live_score_thresh', '0.68') }}" required>
+                  </div>
+                </div>
+              </details>
+
+              <button type="submit" class="btn btn-primary" style="padding:11px 26px;">Save Settings</button>
             </form>
           </div>
+
+          <!-- Hidden/Collapsed Diagnostics (previously the overwhelming Models & FL tab) -->
+          <details class="bi-disclosure" ontoggle="if(this.open && typeof loadModelsAndPerf==='function') loadModelsAndPerf()">
+            <summary>System Readiness &amp; Version Tools (Optional)</summary>
+            <div class="bi-disclosure-body" style="display:grid;gap:18px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                  <strong>Local Check Readiness</strong>
+                  <div style="display:flex;gap:8px;">
+                    <button id="loadAllModelsBtn" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;" onclick="loadAllModels()">Load All Checks</button>
+                    <button class="btn btn-secondary" style="padding:6px 12px;font-size:0.78rem;" onclick="loadModelsAndPerf()">Refresh</button>
+                  </div>
+                </div>
+                <div id="modelsReadinessList" style="display:grid;gap:8px;font-size:0.84rem;">Open to check status…</div>
+              </div>
+
+              <div>
+                <strong style="display:block;margin-bottom:8px;">System Version</strong>
+                <div id="flModelStatusBox" style="font-size:0.84rem;color:var(--text-muted);display:grid;gap:6px;"></div>
+                <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                  <select id="incomingModelSelect" class="form-control" style="flex:1;min-width:180px;"></select>
+                  <button class="btn btn-secondary" onclick="validateIncomingModel()">Check</button>
+                  <button class="btn btn-primary" onclick="activateIncomingModel()">Use</button>
+                  <button class="btn btn-secondary" onclick="rollbackModel()">Restore Previous</button>
+                </div>
+              </div>
+
+              <div>
+                <strong style="display:block;margin-bottom:8px;">Recent Speed Summary</strong>
+                <div id="perfTelemetryBox" style="font-size:0.84rem;color:var(--text-muted);"></div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="admin-table">
+                  <thead><tr><th>Session</th><th>Person</th><th>Mode</th><th>Result</th><th>Details</th><th>Time</th></tr></thead>
+                  <tbody id="authHistoryTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
         </div>
       </section>
+      {% endif %}
 
     </main>
   </div>

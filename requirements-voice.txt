@@ -1,0 +1,14 @@
+# Optional Voice Pipeline Dependencies (ported from Krishna Vamsi's VoiceModule)
+# IMPORTANT: deepfilternet==0.5.6 requires torchaudio.AudioMetaData (present in torch/torchaudio 2.8.0).
+# Install inside an isolated venv to avoid mutating the existing working face venv!
+numpy==1.26.4
+scipy>=1.11.0
+soundfile>=0.12.1
+imageio-ffmpeg>=0.4.9
+huggingface_hub>=0.20.0
+onnxruntime>=1.17.0
+torch==2.8.0
+torchaudio==2.8.0
+deepfilternet==0.5.6
+silero-vad>=5.1.2
+speechbrain>=1.0.0

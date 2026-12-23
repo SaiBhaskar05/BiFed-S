@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiFed-S — {{ branch_name }}</title>
+  <link rel="stylesheet" href="/ui-static/css/monochrome.css?v=3">
+  <script src="/ui-static/js/portal.js?v=2"></script>
+  <script src="/ui-static/js/branch.js?v=6" defer></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path d="M8.5 14.5a3.5 3.5 0 0 1 7 0" />
+        <circle cx="12" cy="9.5" r="1.8" />
+      </svg>
+      <span>BiFed-S</span>
+      <span style="color:var(--text-3);font-weight:400;">/ <span id="hdrBranchName">{{ branch_name }}</span></span>
+    </a>
+
+    <nav id="branchTopNav" class="nav-group" style="display:none;">
+      <a id="brBackCentralLink" href="{{ server_url }}/server" class="nav-link" style="{{ 'display:inline-flex;' if is_central_admin else 'display:none;' }}">← Locations</a>
+      <span class="nav-link active" style="cursor:default;">{{ branch_name }} Dashboard</span>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="tag" id="cliConnTag"><span class="dot"></span> Checking</span>
+      <span class="tag tag-outline" id="cliUserTag" style="display:none;"></span>
+      <button id="cliLockBtn" class="btn btn-sm" style="display:none;" onclick="BranchUI.logout()">Sign Out</button>
+      <button class="btn btn-sm" onclick="window.BiFedUI.toggleTheme()"><span data-theme-label>Dark</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Individual Location Sign-In Gate -->
+    <div id="branchPinGate" class="panel" style="display:block;max-width:420px;margin:48px auto;">
+      <div style="text-align:center;margin-bottom:18px;">
+        <div class="eyebrow" style="margin-bottom:6px;">{{ client_id }}</div>
+        <div class="modal-title" style="font-size:20px;">Sign In to {{ branch_name }}</div>
+        <p class="modal-sub" style="margin:6px 0 0 0;">Use this location’s own manager username and password.</p>
+      </div>
+      <form onsubmit="BranchUI.unlock(event)" class="stack" style="gap:12px;">
+        <div class="field">
+          <label for="branchLoginUser">Username</label>
+          <input id="branchLoginUser" type="text" class="input" placeholder="e.g. client01" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="branchLoginPass">Password</label>
+          <input id="branchLoginPass" type="password" class="input" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <div id="branchUnlockErr" style="display:none;font-size:12.5px;padding:9px 12px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface-2);color:var(--text);"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;height:42px;">Sign In</button>
+      </form>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);text-align:center;">
+        <a href="{{ server_url }}/" style="font-size:12.5px;color:var(--text-2);text-decoration:underline;">← Back to Central Portal</a>
+      </div>
+    </div>
+
+    <div id="branchMainContent" style="display:none;">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Branch Location · {{ client_id }}</div>
+          <h1 class="page-title" id="pageBranchName">{{ branch_name }}</h1>
+          <p class="page-sub">This location keeps its own private people list, attendance log, and update history.</p>
+        </div>
+        <div class="row">
+          <a href="/go/enroll" class="btn btn-sm btn-primary">Add Face + Voice</a>
+          <a id="brHeaderKioskBtn" href="/go/kiosk" class="btn btn-sm" style="display:none;">Open Kiosk</a>
+        </div>
+      </div>
+
+      <!-- Branch Sub-Tabs -->
+      <div class="row" style="margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:12px;gap:6px;">
+        <button class="nav-link active" data-br-tab="br-overview" onclick="BranchUI.switchTab('br-overview')">Overview</button>
+        <button class="nav-link" data-br-tab="br-people" onclick="BranchUI.switchTab('br-people')">People</button>
+        <button class="nav-link" data-br-tab="br-attendance" onclick="BranchUI.switchTab('br-attendance')">Attendance</button>
+        <button class="nav-link" data-br-tab="br-updates" onclick="BranchUI.switchTab('br-updates')">Updates</button>
+        <button class="nav-link" data-br-tab="br-settings" onclick="BranchUI.switchTab('br-settings')">Settings</button>
+      </div>
+
+      <!-- Metric Strip -->
+      <div class="metric-strip">
+        <div class="metric-cell">
+          <div class="metric-label">Status</div>
+          <div class="metric-value" style="font-size:20px;" id="cliStatus">Checking</div>
+          <div class="metric-meta" id="cliActivity">Connecting</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">Registered Here</div>
+          <div class="metric-value" id="cliEmpCount">0</div>
+          <div class="metric-meta" id="cliReadyMeta">0 ready for updates</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">Check-Ins Saved</div>
+          <div class="metric-value" id="cliAttCount">0</div>
+          <div class="metric-meta">Stored locally only</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-label">System Version</div>
+          <div class="metric-value" style="font-size:15px;" id="cliModel">Default</div>
+          <div class="metric-meta" id="cliJoinMeta">Joining updates: On</div>
+        </div>
+      </div>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="br-overview" class="tab-view active">
+        <div class="grid-2-even">
+          <div class="panel">
+            <div class="section-title">Location Summary</div>
+            <div id="cliMeta" style="font-size:13.5px;color:var(--text-2);line-height:1.9;">Loading…</div>
+          </div>
+          <div class="panel">
+            <div class="row-between" style="margin-bottom:8px;">
+              <div class="section-title" style="margin:0;">Department Attendance Kiosk</div>
+              <span id="brKioskBadge" class="tag tag-dashed">Disabled</span>
+            </div>
+            <p id="brKioskText" style="font-size:13.5px;color:var(--text-2);line-height:1.6;">
+              Only this location’s manager can enable its check-in kiosk. Set a kiosk PIN in Settings, then turn it on here.
+            </p>
+            <div class="row" style="margin-top:14px;">
+              <button id="brToggleKioskBtn" class="btn btn-sm btn-primary" onclick="BranchUI.toggleKiosk()">Enable Kiosk</button>
+              <button class="btn btn-sm" onclick="BranchUI.switchTab('br-settings')">Set Kiosk PIN</button>
+              <a id="brOpenKioskLink" href="/go/kiosk" class="btn btn-sm" style="display:none;">Open Kiosk</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PEOPLE -->
+      <section id="br-people" class="tab-view">
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="row-between" style="margin-bottom:12px;">
+            <div>
+              <div class="section-title" style="margin:0;">Local People Directory</div>
+              <div style="font-size:12.5px;color:var(--text-2);">Manage records stored strictly inside this branch. Use <em>Add Face + Voice</em> to capture biometrics.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="BranchUI.openPersonModal()">Add Person</button>
+          </div>
+          <div class="row" style="margin-bottom:12px;">
+            <input id="brPeopleSearch" type="text" class="input" placeholder="Search by name, ID, or department…" style="max-width:300px;" oninput="BranchUI.loadPeople()">
+            <button class="btn btn-sm" onclick="BranchUI.loadPeople()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="mono-table">
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>Department</th><th>Face</th><th>Voice</th><th>Action</th></tr>
+              </thead>
+              <tbody id="brPeopleBody">
+                <tr><td colspan="6" class="empty-state">No people registered at this location yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ATTENDANCE -->
+      <section id="br-attendance" class="tab-view">
+        <div class="panel">
+          <div class="row-between" style="margin-bottom:12px;">
+            <div>
+              <div class="section-title" style="margin:0;">Branch Attendance Log</div>
+              <div style="font-size:12.5px;color:var(--text-2);">Check-ins recorded specifically for this location.</div>
+            </div>
+            <div class="row">
+              <a href="/api/client/attendance/export" class="btn btn-sm">Export CSV</a>
+              <button class="btn btn-sm" onclick="BranchUI.loadAttendance()">Refresh</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:12px;">
+            <input id="brAttSearch" type="text" class="input" placeholder="Search name, ID, or department…" style="max-width:300px;" oninput="BranchUI.loadAttendance()">
+          </div>
+          <div class="table-wrap">
+            <table class="mono-table">
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>Department</th><th>Status</th><th>Method</th><th>Date &amp; Time</th></tr>
+              </thead>
+              <tbody id="brAttBody">
+                <tr><td colspan="6" class="empty-state">No check-ins recorded at this location yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: UPDATES -->
+      <section id="br-updates" class="tab-view">
+        <div class="grid-2-even" style="margin-bottom:16px;">
+          <div class="panel">
+            <div class="section-title">Join Shared Accuracy Updates</div>
+            <p id="brReadinessText" style="font-size:13px;color:var(--text-2);line-height:1.6;margin-bottom:14px;">
+              Checking local training readiness…
+            </p>
+            <button id="brBuildShardBtn" class="btn btn-primary btn-sm" onclick="BranchUI.buildTrainingSet()">Prepare This Location for Updates</button>
+          </div>
+          <div class="panel">
+            <div class="section-title">Saved Versions on This Location</div>
+            <div id="brModelsList" class="stack" style="gap:8px;font-size:13px;color:var(--text-2);">Loading…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-title">Update History</div>
+          <div class="table-wrap">
+            <table class="mono-table">
+              <thead>
+                <tr><th>Update</th><th>Step</th><th>Type</th><th>Samples Used</th><th>Local Accuracy</th><th>Duration</th></tr>
+              </thead>
+              <tbody id="cliTrainBody">
+                <tr><td colspan="6" class="empty-state">No updates have run at this location yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="br-settings" class="tab-view">
+        <div class="grid-2-even">
+          <div class="panel">
+            <div class="section-title">Location Settings</div>
+            <form onsubmit="BranchUI.saveSettings(event)" class="stack" style="gap:14px;">
+              <div class="field">
+                <label for="brSetName">Location Name</label>
+                <input id="brSetName" type="text" class="input" maxlength="60" required>
+              </div>
+              <div class="field">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                  <input id="brSetJoin" type="checkbox" checked>
+                  <span>Allow this location to join shared accuracy updates</span>
+                </label>
+                <span style="font-size:12px;color:var(--text-3);">Turn off anytime to pause participation while keeping attendance working normally.</span>
+              </div>
+              <hr style="border:none;border-top:1px solid var(--border);">
+              <div class="field">
+                <label for="brSetKioskPin">Department Kiosk PIN (4–8 digits)</label>
+                <input id="brSetKioskPin" type="password" class="input mono" maxlength="8" placeholder="Set or change PIN (e.g. 2222)">
+                <span id="brKioskPinNote" style="font-size:12px;color:var(--text-3);">No kiosk PIN set yet.</span>
+              </div>
+              <div class="field">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                  <input id="brSetKioskOn" type="checkbox">
+                  <span>Enable check-in kiosk for this department</span>
+                </label>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="section-title">Change Manager Password</div>
+            <form onsubmit="BranchUI.changePassword(event)" class="stack" style="gap:12px;">
+              <div class="field">
+                <label for="brCurPass">Current Password</label>
+                <input id="brCurPass" type="password" class="input" required>
+              </div>
+              <div class="field">
+                <label for="brNewPass">New Password (min 4 characters)</label>
+                <input id="brNewPass" type="password" class="input" minlength="4" required>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary">Update Password</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Add / Edit Person Modal -->
+  <div id="brPersonModal" class="modal-backdrop" onclick="if(event.target===this) BranchUI.closePersonModal()">
+    <div class="modal-card">
+      <div class="modal-title" id="brPersonModalTitle">Add Person</div>
+      <div class="modal-sub">Saves directly to this location’s private registry.</div>
+      <form onsubmit="BranchUI.savePerson(event)" class="stack" style="gap:12px;">
+        <div class="field"><label for="brEmpId">ID Number *</label><input id="brEmpId" type="text" class="input" required></div>
+        <div class="field"><label for="brEmpName">Full Name *</label><input id="brEmpName" type="text" class="input" required></div>
+        <div class="field"><label for="brEmpDept">Department *</label><input id="brEmpDept" type="text" class="input" value="General" required></div>
+        <div class="grid-equal-2">
+          <div class="field"><label for="brEmpEmail">Email</label><input id="brEmpEmail" type="email" class="input"></div>
+          <div class="field"><label for="brEmpPhone">Phone</label><input id="brEmpPhone" type="tel" class="input"></div>
+        </div>
+        <div class="field"><label for="brEmpRole">Role</label><input id="brEmpRole" type="text" class="input" placeholder="Optional"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:6px;">
+          <button type="button" class="btn" onclick="BranchUI.closePersonModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

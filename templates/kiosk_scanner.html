@@ -3,105 +3,166 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>24/7 Biometric Attendance Kiosk Terminal</title>
+  <title>Check-In Kiosk — BiFed-S</title>
   <link rel="stylesheet" href="/static/css/main.css">
-  <link rel="stylesheet" href="/static/css/kiosk.css">
-  <script src="/static/js/sounds.js"></script>
-  <script src="/static/js/kiosk.js"></script>
+  <link rel="stylesheet" href="/static/css/kiosk.css?v=5">
+  <link rel="stylesheet" href="/static/css/monochrome_override.css?v=2">
+  <link rel="stylesheet" href="/static/css/kiosk_enhancements.css?v=3">
+  <script src="/static/js/sounds.js?v=7"></script>
+  <script src="/static/js/audio_recorder.js?v=7"></script>
+  <script src="/static/js/kiosk.js?v=13"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="kiosk-body" data-device-name="{{ kiosk.name }}">
-  
-  <!-- Kiosk Top Header Bar -->
+<body class="kiosk-body" data-device-name="{{ kiosk.name }}" data-app-mode="{{ app_mode }}" data-model-state="{{ model_state }}">
+
   <header class="kiosk-header">
-    <div style="display: flex; align-items: center; gap: 16px;">
-      <div style="width: 42px; height: 42px; border-radius: var(--radius-sm); background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: var(--clay-btn-primary-shadow);">
-        <i data-lucide="scan-face" style="width: 22px; height: 22px;"></i>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="width:40px;height:40px;border-radius:10px;background:#1C1C1C;border:1px solid #333333;display:flex;align-items:center;justify-content:center;color:#F5F5F5;">
+        <i data-lucide="scan-face" style="width:20px;height:20px;"></i>
       </div>
       <div>
-        <div style="font-weight: 800; font-size: 1.15rem; letter-spacing: -0.3px; color: var(--text-heading);">{{ kiosk.name }}</div>
-        <div style="font-size: 0.78rem; color: var(--text-dim); display: flex; align-items: center; gap: 4px;">
-          <i data-lucide="map-pin" style="width: 13px; height: 13px; display: inline;"></i> {{ kiosk.location }}
+        <div style="font-weight:700;font-size:1.08rem;color:#F5F5F5;letter-spacing:-0.01em;">{{ kiosk.name }}</div>
+        <div style="font-size:0.75rem;color:#9CA3AF;display:flex;align-items:center;gap:4px;">
+          <i data-lucide="map-pin" style="width:12px;height:12px;"></i> {{ kiosk.location }}
         </div>
       </div>
       <div class="kiosk-badge">
         <span class="pulse-dot"></span>
-        <span>CONTINUOUS SCANNING ACTIVE</span>
+        <span id="kioskModeBadge">{{ 'Test Mode' if app_mode == 'EVALUATION' else ('Face Check-In' if app_mode == 'LEGACY_FACE' else 'Live Check-In') }}</span>
       </div>
     </div>
 
-    <!-- Live Digital Clock & Controls -->
-    <div style="display: flex; align-items: center; gap: 20px;">
-      <div style="text-align: right;">
-        <div id="kioskClock" style="font-family: var(--font-mono); font-size: 1.35rem; font-weight: 800; color: var(--text-heading); letter-spacing: -0.5px;">--:--:--</div>
-        <div id="kioskDate" style="font-size: 0.78rem; color: var(--text-dim); font-weight: 600;">--</div>
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="text-align:right;">
+        <div id="kioskClock" style="font-family:var(--font-mono);font-size:1.25rem;font-weight:700;color:#FFFFFF;">--:--:--</div>
+        <div id="kioskDate" style="font-size:0.74rem;color:#9CA3AF;">--</div>
       </div>
-
-      <div style="display: flex; gap: 10px;">
-        <button class="btn btn-secondary" onclick="toggleFullscreen()" title="Toggle Fullscreen" style="padding: 10px 14px;">
-          <i data-lucide="maximize" style="width: 16px;"></i>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" onclick="toggleFullscreen()" title="Fullscreen" style="padding:8px 11px;">
+          <i data-lucide="maximize" style="width:15px;"></i>
         </button>
-        <a href="/kiosk/logout" class="btn btn-secondary" style="padding: 10px 14px; color: var(--danger);" title="Exit Kiosk Mode">
-          <i data-lucide="power" style="width: 16px;"></i>
+        <a href="/kiosk/logout" class="btn btn-secondary" style="padding:8px 14px;font-size:0.82rem;" title="Exit Kiosk">
+          <span>Exit</span>
         </a>
       </div>
     </div>
   </header>
 
-  <!-- Main Kiosk Interface -->
   <main class="kiosk-main-grid">
-    <!-- Camera Feed and Biometric HUD -->
     <div class="kiosk-scanner-container">
       <video id="kioskVideo" autoplay playsinline muted></video>
       <canvas id="kioskCanvas"></canvas>
 
-      <!-- Sci-Fi Corner Brackets -->
+      <!-- Subtle vignette for crisp overlay readability -->
+      <div class="kiosk-vignette"></div>
+
       <div class="hud-corner tl"></div>
       <div class="hud-corner tr"></div>
       <div class="hud-corner bl"></div>
       <div class="hud-corner br"></div>
 
-      <!-- Center Targeting Oval -->
-      <div id="centerTarget" class="hud-center-target"></div>
-
-      <!-- Live Voice & Instruction Banner (Tactile White Clay Pill) -->
-      <div class="hud-instruction-banner">
-        <span class="pulse-dot"></span>
-        <span id="instructionText">Please Look at the Camera</span>
+      <!-- Smooth 4-Step Progress Stepper -->
+      <div class="kiosk-stepper" aria-label="Check-in progress">
+        <div id="stepFace" class="kstep active"><span class="kstep-dot"></span><span>Face</span></div>
+        <div class="kstep-line"></div>
+        <div id="stepPrompt" class="kstep"><span class="kstep-dot"></span><span>Speak</span></div>
+        <div class="kstep-line"></div>
+        <div id="stepVerify" class="kstep"><span class="kstep-dot"></span><span>Verify</span></div>
+        <div class="kstep-line"></div>
+        <div id="stepDone" class="kstep"><span class="kstep-dot"></span><span>Done</span></div>
       </div>
 
-      <!-- Biometric Verification Result Modal (Tactile White Clay Card) -->
-      <div id="matchResultCard" class="match-result-card">
-        <img id="matchAvatar" src="" class="match-avatar" alt="User Profile">
-        <h2 id="matchName" style="font-size: 1.55rem; font-weight: 800; color: var(--text-heading); margin-bottom: 4px;">--</h2>
-        <div id="matchEmpId" style="font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-dim); margin-bottom: 8px; font-weight: 600;">--</div>
-        <div id="matchDept" style="font-size: 0.9rem; color: var(--primary); font-weight: 700; margin-bottom: 16px;">--</div>
-        
-        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 14px;">
-          <span id="matchStatusBadge" class="badge badge-present">PRESENT</span>
+      <div id="centerTarget" class="hud-center-target"></div>
+
+      <div id="instructionBanner" class="hud-instruction-banner">
+        <span class="pulse-dot"></span>
+        <span id="instructionText">Look at the camera to begin</span>
+      </div>
+
+      <!-- Stage 2: Voice Challenge Question Card (ZERO personal info shown!) -->
+      <div id="voiceCaptureOverlay" class="kiosk-challenge-card" aria-live="polite">
+        <div class="kchg-top">
+          <div class="kchg-mic-wrap">
+            <span class="kchg-mic-ring"></span>
+            <i data-lucide="mic" style="width:20px;height:20px;"></i>
+          </div>
+          <div style="text-align:left;">
+            <div class="kchg-eyebrow">Voice Verification Prompt</div>
+            <div id="voicePromptTitle" class="kchg-label">Read this aloud</div>
+          </div>
         </div>
-        
-        <div id="matchScoreText" style="font-size: 0.8rem; color: var(--text-muted); font-family: var(--font-mono); font-weight: 600;">
-          Match: 95% • PAD: 98%
+
+        <div id="challengeTextDisplay" class="kchg-prompt">— — — —</div>
+        <div id="voiceCandidateHint" class="kchg-sub">Keep looking at the camera and speak clearly</div>
+
+        <canvas id="kioskWaveformCanvas" width="420" height="54" class="kchg-wave"></canvas>
+
+        <div class="kchg-progress-track">
+          <div id="voiceProgressFill" class="kchg-progress-fill"></div>
         </div>
+        <div class="kchg-meta">
+          <span id="voiceDurationText">0.0s / 4.8s</span>
+          <span id="voiceLevelText">Listening…</span>
+        </div>
+      </div>
+
+      <!-- Stage 3: Verifying Card (animated checklist — STILL zero personal info!) -->
+      <div id="verifyingOverlay" class="kiosk-verify-card" aria-live="polite">
+        <div class="kvf-spinner"></div>
+        <div class="kvf-title">Verifying your check-in</div>
+        <div class="kvf-steps">
+          <div id="vfStepAnswer" class="kvf-row active">
+            <span class="kvf-dot"></span>
+            <span id="vfAnswerText">Checking your spoken answer…</span>
+          </div>
+          <div id="vfStepVoice" class="kvf-row">
+            <span class="kvf-dot"></span>
+            <span>Confirming voice authenticity…</span>
+          </div>
+          <div id="vfStepId" class="kvf-row">
+            <span class="kvf-dot"></span>
+            <span>Matching identity securely…</span>
+          </div>
+        </div>
+        <div id="vfTranscriptBox" class="kvf-transcript" style="display:none;"></div>
+      </div>
+
+      <!-- Stage 4: Result Card (Animated Green Tick ONLY when ALL checks pass!) -->
+      <div id="matchResultCard" class="match-result-card kiosk-result-enhanced">
+        <div id="resultIconWrap" class="res-icon-wrap">
+          <!-- Animated Green Checkmark SVG -->
+          <svg id="resultTickSvg" class="checkmark-svg" viewBox="0 0 64 64" style="display:none;">
+            <circle class="checkmark-circle" cx="32" cy="32" r="28" fill="none" stroke="#10b981" stroke-width="3.5" />
+            <path class="checkmark-check" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M20 33 L29 42 L45 24" />
+          </svg>
+          <!-- Animated Error / Retry X SVG -->
+          <svg id="resultCrossSvg" class="checkmark-svg" viewBox="0 0 64 64" style="display:none;">
+            <circle class="cross-circle" cx="32" cy="32" r="28" fill="none" stroke="#ef4444" stroke-width="3.5" />
+            <path class="cross-path" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" d="M23 23 L41 41 M41 23 L23 41" />
+          </svg>
+        </div>
+
+        <h2 id="matchName" class="res-title">--</h2>
+        <div id="matchDept" class="res-dept">--</div>
+        <div id="matchEmpId" class="res-sub">--</div>
+
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap;">
+          <span id="matchStatusBadge" class="badge badge-present">Checked In</span>
+        </div>
+        <div id="matchScoreText" class="res-footnote"></div>
       </div>
     </div>
 
-    <!-- Right Sidebar: Today's Live Attendance Feed -->
     <aside class="kiosk-sidebar">
       <div class="kiosk-feed-header">
         <div>
-          <div style="font-weight: 800; font-size: 1.05rem; color: var(--text-heading); letter-spacing: -0.3px;">Today's Check-ins</div>
-          <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 500;">Real-time biometric attendance stream</div>
+          <div style="font-weight:600;font-size:1rem;color:#FFFFFF;">Today's Check-Ins</div>
+          <div style="font-size:0.75rem;color:#9CA3AF;">Verified arrivals only</div>
         </div>
-        <span id="todayAttendeeCount" class="badge badge-present" style="font-size: 0.82rem; padding: 4px 10px;">0</span>
+        <span id="todayAttendeeCount" class="badge badge-present" style="font-size:0.8rem;padding:4px 10px;">0</span>
       </div>
-
-      <div id="kioskFeedList" class="kiosk-feed-list">
-        <!-- Live items dynamically appended -->
-      </div>
+      <div id="kioskFeedList" class="kiosk-feed-list"></div>
     </aside>
   </main>
-
 </body>
 </html>

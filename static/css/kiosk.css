@@ -91,7 +91,7 @@
   border-radius: calc(var(--radius-xl) - 4px);
 }
 
-.kiosk-scanner-container canvas {
+.kiosk-scanner-container #kioskCanvas {
   position: absolute;
   top: 0;
   left: 0;

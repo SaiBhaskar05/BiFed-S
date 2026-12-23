@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiFed-S — Smart Face &amp; Voice Attendance</title>
+  <link rel="stylesheet" href="/ui-static/css/monochrome.css?v=2">
+  <script src="/ui-static/js/portal.js?v=2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path d="M8.5 14.5a3.5 3.5 0 0 1 7 0" />
+        <circle cx="12" cy="9.5" r="1.8" />
+        <circle cx="6.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="6.5" cy="17.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="17.5" cy="17.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+      <span>BiFed-S</span>
+    </a>
+
+    <nav class="nav-group">
+      <a href="/" class="nav-link active">Home</a>
+      <a href="/server" class="nav-link">Locations</a>
+      <a href="/admin/dashboard" class="nav-link">Admin</a>
+      <a href="/kiosk/scanner" class="nav-link">Check-In Kiosk</a>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="tag" id="portalServerTag"><span class="dot"></span> Checking status</span>
+      <button class="btn btn-sm" onclick="window.BiFedUI.toggleTheme()" title="Switch light or dark theme">
+        <i data-lucide="contrast" style="width:14px;height:14px;"></i>
+        <span data-theme-label>Dark</span>
+      </button>
+      <a href="/admin/logout" class="btn btn-sm" title="Sign Out">Sign Out</a>
+    </div>
+  </header>
+
+  <main class="container-narrow">
+    <div style="margin-bottom: 36px;">
+      <div class="eyebrow" style="margin-bottom: 10px;">Private · Fast · Easy to Use</div>
+      <h1 style="font-size: 38px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1;">Smart Attendance</h1>
+      <p style="font-size: 16px; color: var(--text-2); margin-top: 10px; max-width: 560px; line-height: 1.55;">
+        Secure face and voice check-in across multiple buildings or branches. Personal photos and voice clips always stay inside each location.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <a href="/server" class="portal-card">
+        <div class="stack" style="gap: 10px;">
+          <div class="row-between">
+            <i data-lucide="building-2" style="width:20px;height:20px;color:var(--text);"></i>
+            <span class="tag" id="portalFlTag">0 online</span>
+          </div>
+          <div style="font-size: 17px; font-weight: 600; letter-spacing: -0.015em;">Locations</div>
+          <div style="font-size: 13.5px; color: var(--text-2); line-height: 1.5;">
+            Add new branches, view which locations are online, rename sites, and share accuracy updates across all locations.
+          </div>
+        </div>
+        <div class="row-between" style="font-size: 12.5px; font-weight: 500; color: var(--text);">
+          <span>Manage locations</span>
+          <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+        </div>
+      </a>
+
+      <a href="/admin/dashboard" class="portal-card">
+        <div class="stack" style="gap: 10px;">
+          <div class="row-between">
+            <i data-lucide="users" style="width:20px;height:20px;color:var(--text);"></i>
+            <span class="tag tag-outline">People</span>
+          </div>
+          <div style="font-size: 17px; font-weight: 600; letter-spacing: -0.015em;">Admin Panel</div>
+          <div style="font-size: 13.5px; color: var(--text-2); line-height: 1.5;">
+            Add new staff or students, capture face &amp; voice profiles, track daily attendance, export reports, and adjust settings.
+          </div>
+        </div>
+        <div class="row-between" style="font-size: 12.5px; font-weight: 500; color: var(--text);">
+          <span>Open admin panel</span>
+          <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+        </div>
+      </a>
+
+      <a href="/kiosk/scanner" class="portal-card">
+        <div class="stack" style="gap: 10px;">
+          <div class="row-between">
+            <i data-lucide="scan-face" style="width:20px;height:20px;color:var(--text);"></i>
+            <span class="tag tag-outline">Live</span>
+          </div>
+          <div style="font-size: 17px; font-weight: 600; letter-spacing: -0.015em;">Check-In Kiosk</div>
+          <div style="font-size: 13.5px; color: var(--text-2); line-height: 1.5;">
+            Open the fullscreen check-in screen where people look at the camera and speak naturally to mark attendance.
+          </div>
+        </div>
+        <div class="row-between" style="font-size: 12.5px; font-weight: 500; color: var(--text);">
+          <span>Start check-in</span>
+          <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+        </div>
+      </a>
+    </div>
+
+    <div class="panel" style="margin-top: 24px;">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <div>
+          <div style="font-size: 14px; font-weight: 600;">Active Locations</div>
+          <div style="font-size: 12.5px; color: var(--text-2);">Click any location to view its status, or add a new one.</div>
+        </div>
+        <a href="/server?add=1" class="btn btn-sm btn-primary">
+          <i data-lucide="plus" style="width:14px;height:14px;"></i>
+          <span>Add Location</span>
+        </a>
+      </div>
+      <div id="portalBranchStrip" class="row" style="gap: 8px;">
+        <span class="tag tag-dashed">Loading locations...</span>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top: 20px;">
+      <div class="panel panel-tight">
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">1. Add Locations</div>
+        <div style="font-size: 12.5px; color: var(--text-2);">Create a separate branch for each building, gate, or office in one click.</div>
+      </div>
+      <div class="panel panel-tight">
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">2. Register People</div>
+        <div style="font-size: 12.5px; color: var(--text-2);">Save a person’s face photos and short voice clips in the Admin Panel.</div>
+      </div>
+      <div class="panel panel-tight">
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;">3. Check In Safely</div>
+        <div style="font-size: 12.5px; color: var(--text-2);">Use the Check-In Kiosk for quick, private attendance tracking.</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function refreshPortalStatus() {
+      const { esc } = window.BiFedUI;
+      try {
+        const [hRes, oRes] = await Promise.all([
+          fetch("/api/fl/health"),
+          fetch("/api/fl/overview"),
+        ]);
+        const h = await hRes.json();
+        const o = await oRes.json();
+        const sTag = document.getElementById("portalServerTag");
+        if (sTag) sTag.innerHTML = `<span class="dot dot-on"></span> System online`;
+        const fTag = document.getElementById("portalFlTag");
+        if (fTag) fTag.textContent = `${h.connected_clients} online`;
+
+        const strip = document.getElementById("portalBranchStrip");
+        if (strip) {
+          const clients = o.clients || [];
+          if (!clients.length) {
+            strip.innerHTML = `<span class="tag tag-dashed">No locations yet — click Add Location to create your first branch.</span>`;
+          } else {
+            strip.innerHTML = clients.map((c) => {
+              const cls = c.status === "online" ? "tag tag-outline" : "tag tag-dashed";
+              const dot = c.status === "online" ? "dot dot-on" : "dot";
+              return `<a href="/open-branch/${esc(c.client_id)}" class="${cls}"><span class="${dot}"></span>${esc(c.branch_name)} · ${c.status === "online" ? "Online" : "Offline"}</a>`;
+            }).join("");
+          }
+        }
+      } catch (_) {
+        const sTag = document.getElementById("portalServerTag");
+        if (sTag) sTag.innerHTML = `<span class="dot"></span> System offline`;
+      }
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      refreshPortalStatus();
+      setInterval(refreshPortalStatus, 5000);
+    });
+  </script>
+</body>
+</html>

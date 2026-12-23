@@ -1,0 +1,11 @@
+role: client
+client_id: CLIENT-01
+branch_name: Main Campus
+host: 127.0.0.1
+port: 8101
+server_url: http://127.0.0.1:8000
+runtime_dir: runtime/client_01
+shard_dir: runtime/client_01/local_shard
+models_dir: runtime/client_01/models
+db_path: runtime/client_01/client.db
+heartbeat_interval_sec: 5
